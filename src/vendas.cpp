@@ -3,6 +3,7 @@
 #include <QSqlQueryModel>
 #include "venda.h"
 #include <QDate>
+#include <QSignalBlocker>
 #include <QtSql>
 #include <QMessageBox>
 #include <QMenu>
@@ -100,6 +101,12 @@ Vendas::Vendas(QWidget *parent, int idCliente) :
 
     ui->DateEdt_De->setDate(dateRange.first);
     ui->DateEdt_Ate->setDate(dateRange.second);
+
+    {
+        // datas iniciais cobrem todo o periodo
+        QSignalBlocker bloqueio(ui->CBox_Periodo);
+        ui->CBox_Periodo->setCurrentIndex(TodoPeriodo);
+    }
 
     IDCLIENTE = idCliente;
     mostrarVendasCliente(IDCLIENTE);
@@ -243,6 +250,7 @@ void Vendas::on_DateEdt_De_dateChanged(const QDate &date)
     // precisa adicionar um dia para ele contar o dia todo
      ate = ui->DateEdt_Ate->date().addDays(1).toString("yyyy-MM-dd");
      de = date.toString("yyyy-MM-dd");
+    selecionarPersonalizado();
     qDebug() << de;
     qDebug() << ate;
     filtrarData(de, ate);
@@ -253,8 +261,73 @@ void Vendas::on_DateEdt_Ate_dateChanged(const QDate &date)
      de = ui->DateEdt_De->date().toString("yyyy-MM-dd");
     // precisa adicionar um dia para ele contar o dia todo
      ate = date.addDays(1).toString("yyyy-MM-dd");
+    selecionarPersonalizado();
     qDebug() << de;
     qDebug() << ate;
+    filtrarData(de, ate);
+}
+
+void Vendas::selecionarPersonalizado()
+{
+    // usuario alterou as datas manualmente
+    QSignalBlocker bloqueio(ui->CBox_Periodo);
+    ui->CBox_Periodo->setCurrentIndex(Personalizado);
+}
+
+void Vendas::on_CBox_Periodo_currentIndexChanged(int index)
+{
+    QDate hoje = QDate::currentDate();
+    QDate dataDe, dataAte = hoje;
+
+    switch (index) {
+    case TodoPeriodo: {
+        QPair<QDate, QDate> dateRange = vendaServ.getMinMaxData();
+        dataDe = dateRange.first;
+        dataAte = dateRange.second;
+        break;
+    }
+    case Hoje:
+        dataDe = hoje;
+        break;
+    case Ontem:
+        dataDe = hoje.addDays(-1);
+        dataAte = hoje.addDays(-1);
+        break;
+    case Ultimos7Dias:
+        dataDe = hoje.addDays(-6);
+        break;
+    case Ultimos30Dias:
+        dataDe = hoje.addDays(-29);
+        break;
+    case EsteMes:
+        dataDe = QDate(hoje.year(), hoje.month(), 1);
+        break;
+    case MesPassado:
+        dataDe = QDate(hoje.year(), hoje.month(), 1).addMonths(-1);
+        dataAte = QDate(hoje.year(), hoje.month(), 1).addDays(-1);
+        break;
+    case EsteAno:
+        dataDe = QDate(hoje.year(), 1, 1);
+        break;
+    case UltimoAno:
+        dataDe = hoje.addYears(-1);
+        break;
+    default:
+        // personalizado: mantem as datas escolhidas
+        return;
+    }
+
+    {
+        // evita filtrar duas vezes e voltar o combo pra personalizado
+        QSignalBlocker bloqueioDe(ui->DateEdt_De);
+        QSignalBlocker bloqueioAte(ui->DateEdt_Ate);
+        ui->DateEdt_De->setDate(dataDe);
+        ui->DateEdt_Ate->setDate(dataAte);
+    }
+
+    de = dataDe.toString("yyyy-MM-dd");
+    // precisa adicionar um dia para ele contar o dia todo
+    ate = dataAte.addDays(1).toString("yyyy-MM-dd");
     filtrarData(de, ate);
 }
 

@@ -66,7 +66,23 @@ private slots:
 
     void on_cb_BuscaVendasPrazo_checkStateChanged(const Qt::CheckState &arg1);
 
+    void on_CBox_Periodo_currentIndexChanged(int index);
+
 private:
+    // indices do CBox_Periodo (mesma ordem do vendas.ui)
+    enum PeriodoVendas {
+        TodoPeriodo = 0,
+        Hoje,
+        Ontem,
+        Ultimos7Dias,
+        Ultimos30Dias,
+        EsteMes,
+        MesPassado,
+        EsteAno,
+        UltimoAno,
+        Personalizado
+    };
+    void selecionarPersonalizado();
     // void LabelLucro();
     void LabelLucro(QString de, QString ate);
     QSqlQueryModel *modeloProdVendidos = new QSqlQueryModel;

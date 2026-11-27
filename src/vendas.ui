@@ -206,13 +206,13 @@ QLabel {
      <property name="minimumSize">
       <size>
        <width>200</width>
-       <height>130</height>
+       <height>165</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
        <width>200</width>
-       <height>130</height>
+       <height>165</height>
       </size>
      </property>
      <property name="title">
@@ -224,6 +224,60 @@ QLabel {
         <property name="text">
          <string>Período considerado:</string>
         </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="CBox_Periodo">
+        <item>
+         <property name="text">
+          <string>Todo o período</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Hoje</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Ontem</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Últimos 7 dias</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Últimos 30 dias</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Este mês</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Mês passado</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Este ano</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Último ano</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Personalizado</string>
+         </property>
+        </item>
        </widget>
       </item>
       <item>

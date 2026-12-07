@@ -43,6 +43,7 @@ private slots:
     void on_CBox_Impressora_activated(int index);
 
 private:
+    void configurarMenuLateral();
     Ui::Config *ui;
     QSqlDatabase db = QSqlDatabase::database();
     QLocale portugues;

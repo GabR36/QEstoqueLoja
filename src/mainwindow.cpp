@@ -15,7 +15,6 @@
 #include "vendas.h"
 #include <QDoubleValidator>
 #include "relatorios.h"
-#include "janelaorcamento.h"
 #include "venda.h"
 #include <QModelIndex>
 #include <QMenu>
@@ -360,9 +359,12 @@ void MainWindow::on_Btn_Relatorios_clicked()
 
 void MainWindow::on_Btn_Orcamento_clicked()
 {
-    JanelaOrcamento *janelaOrcamento = new JanelaOrcamento;
-    janelaOrcamento->setWindowModality(Qt::ApplicationModal);
-    janelaOrcamento->show();
+    // orcamentos sao feitos na tela de venda ("Salvar como Orçamento") e
+    // ficam na janela Vendas, filtro "Orçamentos"
+    Vendas *vendas = new Vendas;
+    connect(vendas, &Vendas::vendaConcluidaVendas, this, &MainWindow::atualizarTableview);
+    vendas->mostrarOrcamentos();
+    vendas->show();
 }
 
 void MainWindow::imprimirEtiqueta1(){

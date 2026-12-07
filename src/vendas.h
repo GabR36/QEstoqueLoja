@@ -17,6 +17,12 @@
 #include "services/Produto_service.h"
 #include "services/fiscalemitter_service.h"
 #include "services/cliente_service.h"
+#include "services/orcamento_service.h"
+#include <QStyledItemDelegate>
+#include "subclass/modelovendasrascunho.h"
+#include "services/rascunhovenda_service.h"
+
+class venda;
 
 namespace Ui {
 class Vendas;
@@ -41,6 +47,7 @@ public:
 
     void AtualizarTabelasSinal();
     void deletarVenda(bool cancelarNf);
+    void mostrarOrcamentos();
 public slots:
     void imprimirReciboVendaSelec(QString id); //precisa ser slot :(
 
@@ -68,6 +75,12 @@ private slots:
 
     void on_CBox_Periodo_currentIndexChanged(int index);
 
+    void on_CBox_Tipo_currentIndexChanged(int index);
+
+    void on_Btn_AbrirOrcamento_clicked();
+
+    void on_Btn_ImprimirOrcamento_clicked();
+
 private:
     // indices do CBox_Periodo (mesma ordem do vendas.ui)
     enum PeriodoVendas {
@@ -83,6 +96,27 @@ private:
         Personalizado
     };
     void selecionarPersonalizado();
+    // indices do CBox_Tipo
+    enum TipoListagem { ListarVendas = 0, ListarOrcamentos };
+    bool modoOrcamentos() const;
+    void configurarModo();
+    void configurarCabecalhos();
+    QPair<QDate, QDate> getMinMaxDataModo();
+    qlonglong idSelecionado();
+    void abrirOrcamento(qlonglong id);
+    void imprimirOrcamento(qlonglong id);
+    void copiarOrcamentoWhatsapp(qlonglong id);
+    void deletarOrcamento();
+    venda *criarJanelaVenda(qlonglong idOrcamento, bool restaurarRascunho = false);
+    Orcamento_service orcServ;
+    QStyledItemDelegate *delegatePagoCol = nullptr;
+    // view da listagem: modeloVendas2 com o rascunho (rascunho_venda) na primeira linha
+    ModeloVendasRascunho *modeloView = nullptr;
+    RascunhoVenda_service rascunhoServ;
+    void atualizarRascunhoView();
+    void mostrarProdutosLista(const QList<ProdutoVendidoDTO> &produtos);
+    void restaurarRascunho();
+    void descartarRascunho();
     // void LabelLucro();
     void LabelLucro(QString de, QString ate);
     QSqlQueryModel *modeloProdVendidos = new QSqlQueryModel;

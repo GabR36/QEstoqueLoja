@@ -17,7 +17,9 @@ public:
     bool salvar(const RascunhoVendaSaveDTO &saveDto);
     bool descartar();
     RascunhoVendaDTO carregar();
-    QList<ProdutoVendidoDTO> carregarProdutos(const QString &produtosJson);
+    // conversao da lista de produtos <-> produtos_json (usada tambem pelos orcamentos)
+    static QList<ProdutoVendidoDTO> carregarProdutos(const QString &produtosJson);
+    static QString produtosParaJson(const QList<ProdutoVendidoDTO> &produtos);
     bool existe();
 
 private:

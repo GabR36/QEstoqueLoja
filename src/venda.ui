@@ -1361,6 +1361,29 @@ QLineEdit { background-color: white; border: 1px solid rgb(155,165,185); border-
        </widget>
       </item>
       <item>
+       <widget class="QPushButton" name="Btn_SalvarOrcamento">
+        <property name="minimumSize">
+         <size>
+          <width>180</width>
+          <height>38</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>Salva os produtos, o cliente e o pagamento como orçamento, sem baixar o estoque</string>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">
+#Btn_SalvarOrcamento { background-color: rgb(196,128,22); }
+#Btn_SalvarOrcamento:hover { background-color: rgb(150,96,14); }
+#Btn_SalvarOrcamento:pressed { background-color: rgb(235,170,70); }
+         </string>
+        </property>
+        <property name="text">
+         <string>Salvar como Orçamento</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <spacer>
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>

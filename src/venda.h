@@ -6,6 +6,7 @@
 #include <QStandardItemModel>
 #include <QTimer>
 #include "services/rascunhovenda_service.h"
+#include "services/orcamento_service.h"
 #include "vendas.h"
 #include <QItemSelection>
 #include "mainwindow.h"
@@ -30,7 +31,10 @@ class venda : public QWidget
 
 public:
     QSqlDatabase db = QSqlDatabase::database();
-    explicit venda(QWidget *parent = nullptr);
+    // idOrcamento > 0 abre um orcamento salvo (para atualizar ou virar venda);
+    // restaurarRascunho abre o rascunho (venda em andamento) sem perguntar
+    explicit venda(QWidget *parent = nullptr, qlonglong idOrcamento = -1,
+                   bool restaurarRascunho = false);
     ~venda();
     QString Total();
     QLocale portugues;
@@ -39,6 +43,7 @@ public:
 protected:
     void handleSelectionChangeProdutos(const QItemSelection &selected, const QItemSelection &deselected);
     void keyPressEvent(QKeyEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     qlonglong validarCliente(bool mostrarMensagens);
     void atualizarListaCliente();
@@ -57,6 +62,7 @@ private slots:
     void on_Ledit_Pesquisa_returnPressed();
     void on_Btn_CancelarVenda_clicked();
     void on_Btn_NovoCliente_clicked();
+    void on_Btn_SalvarOrcamento_clicked();
     // payment slots
     void on_CBox_FormaPagamento_activated(int index);
     void on_Ledit_Taxa_textChanged(const QString &arg1);
@@ -93,7 +99,13 @@ private:
     void terminarPagamento();
     void salvarRascunho();
     void descartarRascunho();
-    void verificarRascunho();
+    void verificarRascunho(bool semPerguntar);
+    void carregarOrcamento(qlonglong id);
+    // preenche a tela com os dados de um rascunho ou orcamento
+    void aplicarDados(const RascunhoVendaDTO &dados, const QList<ProdutoVendidoDTO> &produtos);
+    RascunhoVendaSaveDTO construirSaveDTO();
+    bool salvarOrcamento();
+    void atualizarTitulo();
     Produto_Service prodServ;
     Cliente_service cliServ;
     QList<ProdutoVendidoDTO> obterProdutosSelecionados();
@@ -101,10 +113,21 @@ private:
     RascunhoVenda_service rascunhoServ;
     RascunhoVendaDTO rascunhoPendente;
     bool temRascunhoPendente = false;
+    Orcamento_service orcServ;
+    // orcamento aberto nesta janela (rascunho_venda, tipo = 1); -1 = venda/rascunho
+    qlonglong idOrcamentoAtual = -1;
+    // so a janela que escreveu o rascunho pode apaga-lo (pode haver outra janela aberta)
+    bool escreveuRascunho = false;
+    bool carregando = false;  // nao salva rascunho enquanto preenche a tela
+    bool finalizado = false;  // venda concluida ou orcamento salvo e fechado
+    QString tituloBase;
 
     VendasDTO construirVendasDTO();
 signals:
     void vendaConcluida();
+    void orcamentoSalvo();
+    // a janela fechou (o rascunho pode ter mudado)
+    void janelaFechada();
 };
 
 #endif // VENDA_H

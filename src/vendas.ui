@@ -205,20 +205,47 @@ QLabel {
      </property>
      <property name="minimumSize">
       <size>
-       <width>200</width>
-       <height>165</height>
+       <width>220</width>
+       <height>230</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
-       <width>200</width>
-       <height>165</height>
+       <width>220</width>
+       <height>230</height>
       </size>
      </property>
      <property name="title">
       <string>Filtros</string>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
+      <item>
+       <widget class="QLabel" name="label_tipo">
+        <property name="text">
+         <string>Mostrar:</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="CBox_Tipo">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>28</height>
+         </size>
+        </property>
+        <item>
+         <property name="text">
+          <string>Vendas</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Orçamentos</string>
+         </property>
+        </item>
+       </widget>
+      </item>
       <item>
        <widget class="QLabel" name="label_8">
         <property name="text">
@@ -564,6 +591,59 @@ QLabel {
        </property>
        <property name="text">
         <string>Abrir Pagamentos</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="Btn_AbrirOrcamento">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>160</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>160</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>Abre o orçamento na tela de venda para editar ou transformar em venda</string>
+       </property>
+       <property name="text">
+        <string>Abrir Orçamento</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="Btn_ImprimirOrcamento">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>160</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>160</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>Imprimir Orçamento</string>
        </property>
       </widget>
      </item>

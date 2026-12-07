@@ -204,7 +204,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/venda.h src/venda.cpp src/venda.ui
         Imagens/recursosImg.qrc
         src/relatorios.h src/relatorios.cpp src/relatorios.ui
-        src/janelaorcamento.h src/janelaorcamento.cpp src/janelaorcamento.ui
         src/pagamento.h src/pagamento.cpp src/pagamento.ui
 
         src/configuracao.h src/configuracao.cpp src/configuracao.ui
@@ -228,6 +227,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/inserircliente.h src/inserircliente.cpp src/inserircliente.ui
         src/subclass/produtotableview.h src/subclass/produtotableview.cpp
         src/subclass/waitdialog.h src/subclass/waitdialog.cpp
+        src/subclass/modelovendasrascunho.h src/subclass/modelovendasrascunho.cpp
 
         src/inserirproduto.h src/inserirproduto.cpp src/inserirproduto.ui
         src/util/NfUtilidades.h
@@ -306,6 +306,8 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/dto/RascunhoVendaSave_dto.h
         src/repository/rascunhovenda_repository.h src/repository/rascunhovenda_repository.cpp
         src/services/rascunhovenda_service.h src/services/rascunhovenda_service.cpp
+        src/services/orcamento_service.h src/services/orcamento_service.cpp
+        src/services/orcamento_impressao.cpp
         src/repository/entradasvendas_repository.h src/repository/entradasvendas_repository.cpp
         src/services/entradasvendas_service.h src/services/entradasvendas_service.cpp
         src/services/financeiro_service.h src/services/financeiro_service.cpp

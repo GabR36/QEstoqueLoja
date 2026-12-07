@@ -1704,6 +1704,94 @@ SchemaMigration_service::Resultado SchemaMigration_service::update() {
             break;
         }
 
+        case 14:
+        {
+            if (!db.transaction()) {
+                qDebug() << "Error: unable to start transaction";
+                break;
+            }
+            qDebug() << "Atualizando para versao 15";
+            QSqlQuery query(db);
+            qDebug() << "É Postgre?: " << DatabaseConnection_service::isPostgres();
+
+            if(DatabaseConnection_service::isPostgres()){
+                if(!query.exec("ALTER TABLE rascunho_venda ADD tipo INTEGER NOT NULL "
+                                "DEFAULT 0")){
+                    qDebug() << "Erro migracao 15:" << query.lastError().text();
+                    db.rollback();
+                    break;
+                }else{
+                    qDebug() << "executou query tipo migração 15";
+                }
+                if(!query.exec("ALTER TABLE rascunho_venda ADD total REAL DEFAULT 0")){
+                    qDebug() << "Erro migracao 15:" << query.lastError().text();
+                    db.rollback();
+                    break;
+                }else{
+                    qDebug() << "executou query tipo migração 15";
+                }
+                // if(!query.exec("ALTER TABLE rascunho_venda ADD valor_final REAL DEFAULT 0")){
+                //     qDebug() << "Não executou query postgre migração 15";
+                // }else{
+                //     qDebug() << "executou query tipo migração 15";
+                // }
+                // if(!query.exec("ALTER TABLE rascunho_venda ADD adicionado_em TEXT DEFAULT ''")){
+                //     qDebug() << "Não executou query postgre migração 15";
+                // }else{
+                //     qDebug() << "executou query tipo migração 15";
+                // }
+                // CREATE UNIQUE INDEX IF NOT EXISTS idx_rascunho_unico ON rascunho_venda (tipo)
+                //     WHERE tipo = 0;
+                // CREATE INDEX IF NOT EXISTS idx_rascunho_tipo_data ON rascunho_venda (tipo,
+                //                                                                     data_hora);
+
+                // o rascunho antigo era gravado com id = 1 fixo, sem avancar a
+                // sequencia do SERIAL; sem isto o primeiro orcamento (INSERT sem id)
+                // receberia o id 1 e daria chave duplicada
+                if(!query.exec("SELECT setval(pg_get_serial_sequence('rascunho_venda','id'), "
+                                "COALESCE((SELECT MAX(id) FROM rascunho_venda), 1))")){
+                    qDebug() << "Erro migracao 15:" << query.lastError().text();
+                    db.rollback();
+                    break;
+                }else{
+                    qDebug() << "executou query setval migração 15";
+                }
+            }
+            else {
+                if (!query.exec("ALTER TABLE rascunho_venda ADD COLUMN tipo INTEGER NOT NULL DEFAULT 0")) {
+                    qDebug() << "Erro migracao 15:" << query.lastError().text();
+
+                    db.rollback();
+                    break;
+                }
+
+                if(!query.exec("ALTER TABLE rascunho_venda ADD total REAL DEFAULT 0")){
+                    qDebug() << "Erro migracao 15:" << query.lastError().text();
+                    db.rollback();
+                    break;
+                }else{
+                    qDebug() << "executou query total migração 15";
+                }
+
+
+            }
+
+            if (!setSchemaVersion(15)) {
+                qDebug() << "Erro ao atualizar user_version para 15:" << query.lastError().text();
+                db.rollback();
+                break;
+            }
+            if (!db.commit()) {
+                qDebug() << "Erro ao dar commit:" << db.lastError().text();
+                db.rollback();
+                break;
+            }
+            dbSchemaVersion = 15;
+            qDebug() << "Migracao para versao 15 concluida.";
+            // emit dbVersao15();
+            break;
+        }
+
         }
     }
     qDebug() << "ultima versao schema " <<  dbSchemaLastVersion;

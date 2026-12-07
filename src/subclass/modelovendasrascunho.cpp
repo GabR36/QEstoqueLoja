@@ -99,7 +99,7 @@ QVariant ModeloVendasRascunho::dadoRascunho(int column, int role) const
     case Qt::DisplayRole:
     case Qt::EditRole:
         switch (column) {
-        case 0: return QString("✎ Rascunho");
+        case 0: return QString("✎...");
         case 1: return m_rascunho.valorFinal;
         case 2: return m_rascunho.formaPagamento;
         case 3: return m_rascunho.dataHora;

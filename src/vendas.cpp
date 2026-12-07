@@ -65,9 +65,7 @@ Vendas::Vendas(QWidget *parent, int idCliente) :
     atualizarTabelas();
 
     // Selecionar a primeira linha das tabelas
-    QModelIndex firstIndex = modeloView->index(0, 0);
-
-    ui->Tview_Vendas2->selectionModel()->select(firstIndex, QItemSelectionModel::Select);
+    selecionarPrimeiraLinha();
   // QModelIndex firstIndex2 = modeloProdVendidos->index(0, 0);
     // Obter o modelo de seleção da tabela
     QItemSelectionModel *selectionModel = ui->Tview_Vendas2->selectionModel();
@@ -117,10 +115,7 @@ Vendas::Vendas(QWidget *parent, int idCliente) :
     IDCLIENTE = idCliente;
     mostrarVendasCliente(IDCLIENTE);
 
-    ui->Tview_Vendas2->selectionModel()->select(
-        firstIndex,
-        QItemSelectionModel::Select | QItemSelectionModel::Rows
-        );
+    selecionarPrimeiraLinha();
 
     connect(ui->Tview_Vendas2, &QTableView::doubleClicked, this, [this](const QModelIndex &idx) {
         if (modoOrcamentos())
@@ -130,6 +125,21 @@ Vendas::Vendas(QWidget *parent, int idCliente) :
     });
 
     configurarModo();
+}
+
+// seleciona a venda mais recente (ou o primeiro orcamento), pulando a linha
+// do rascunho; se so houver o rascunho, nao seleciona nada
+void Vendas::selecionarPrimeiraLinha()
+{
+    const int linha = modeloView->temRascunho() ? 1 : 0;
+    QModelIndex idx = modeloView->index(linha, 0);
+    if (!idx.isValid()) {
+        ui->Tview_Vendas2->selectionModel()->clearSelection();
+        return;
+    }
+    ui->Tview_Vendas2->selectionModel()->setCurrentIndex(
+        idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    ui->Tview_Vendas2->scrollToTop();  // mantem a linha do rascunho visivel
 }
 
 // ─── Vendas x Orçamentos ─────────────────────────────────────────────────────
@@ -414,9 +424,7 @@ void Vendas::atualizarTabelas(){
         // ui->Tview_ProdutosVendidos->setModel(modeloProdVendidos);
 
         atualizarRascunhoView();
-        QModelIndex firstIndex = modeloView->index(0, 0);
-
-        ui->Tview_Vendas2->selectionModel()->select(firstIndex, QItemSelectionModel::Select);
+        selecionarPrimeiraLinha();
         qDebug() << "tabelas vendas atualizadas;";
     }
 
@@ -646,7 +654,7 @@ void Vendas::filtrarData(QString de1, QString ate1){
         atualizarRascunhoView(); // no modo orcamento remove a linha do rascunho
         orcServ.listar(modeloVendas2, de1, ate1, IDCLIENTE);
         configurarCabecalhos();
-        ui->Tview_Vendas2->selectionModel()->select(modeloView->index(0, 0), QItemSelectionModel::Select);
+        selecionarPrimeiraLinha();
         return;
     }
 
@@ -656,7 +664,7 @@ void Vendas::filtrarData(QString de1, QString ate1){
     }
     vendaServ.listarVendasDeAteFormaPag(modeloVendas2, de1, ate1, formaPag, IDCLIENTE);
     atualizarRascunhoView();
-    ui->Tview_Vendas2->selectionModel()->select(modeloView->index(0, 0), QItemSelectionModel::Select);
+    selecionarPrimeiraLinha();
 
 }
 

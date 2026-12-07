@@ -32,7 +32,8 @@ class venda : public QWidget
 public:
     QSqlDatabase db = QSqlDatabase::database();
     // idOrcamento > 0 abre um orcamento salvo (para atualizar ou virar venda);
-    // restaurarRascunho abre o rascunho (venda em andamento) sem perguntar
+    // restaurarRascunho carrega o rascunho (venda em andamento); sem ele a venda
+    // comeca vazia e o rascunho automatico desta janela substitui o anterior
     explicit venda(QWidget *parent = nullptr, qlonglong idOrcamento = -1,
                    bool restaurarRascunho = false);
     ~venda();
@@ -99,7 +100,7 @@ private:
     void terminarPagamento();
     void salvarRascunho();
     void descartarRascunho();
-    void verificarRascunho(bool semPerguntar);
+    void carregarRascunho();
     void carregarOrcamento(qlonglong id);
     // preenche a tela com os dados de um rascunho ou orcamento
     void aplicarDados(const RascunhoVendaDTO &dados, const QList<ProdutoVendidoDTO> &produtos);

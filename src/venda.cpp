@@ -206,10 +206,11 @@ venda::venda(QWidget *parent, qlonglong idOrcamento, bool restaurarRascunho) :
     irParaPagina(0);
     ui->Ledit_Pesquisa->setFocus();
 
+    // o rascunho so volta quando escolhido na tabela da janela Vendas
     if (idOrcamento > 0)
         carregarOrcamento(idOrcamento);
-    else
-        verificarRascunho(restaurarRascunho);
+    else if (restaurarRascunho)
+        carregarRascunho();
 }
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
@@ -687,7 +688,7 @@ void venda::descartarRascunho()
     escreveuRascunho = false;
 }
 
-void venda::verificarRascunho(bool semPerguntar)
+void venda::carregarRascunho()
 {
     if (!rascunhoServ.existe()) return;
 
@@ -696,15 +697,6 @@ void venda::verificarRascunho(bool semPerguntar)
     // daqui em diante esta janela responde pelo rascunho
     escreveuRascunho = true;
     if (produtos.isEmpty()) { descartarRascunho(); return; }
-
-    if (!semPerguntar) {
-        auto resp = QMessageBox::question(this, "Rascunho de venda",
-            QString("Existe um rascunho com %1 produto(s) não finalizado.\n"
-                    "Deseja continuar de onde parou?").arg(produtos.size()),
-            QMessageBox::Yes | QMessageBox::No);
-
-        if (resp == QMessageBox::No) { descartarRascunho(); return; }
-    }
 
     aplicarDados(rascunho, produtos);
 }
@@ -733,10 +725,13 @@ void venda::carregarOrcamento(qlonglong id)
 
 void venda::atualizarTitulo()
 {
-    if (idOrcamentoAtual > 0)
+    if (idOrcamentoAtual > 0) {
         setWindowTitle(QString("%1 — Orçamento nº %2").arg(tituloBase).arg(idOrcamentoAtual));
-    else
+        ui->Btn_CancelarVenda->setText("Excluir Orçamento (ESC)");
+    } else {
         setWindowTitle(tituloBase);
+        ui->Btn_CancelarVenda->setText("Cancelar Venda (ESC)");
+    }
 }
 
 void venda::aplicarDados(const RascunhoVendaDTO &dados, const QList<ProdutoVendidoDTO> &produtos)
@@ -829,34 +824,26 @@ void venda::on_Btn_SalvarOrcamento_clicked()
 
 void venda::closeEvent(QCloseEvent *event)
 {
-    if (finalizado || modeloSelecionados->rowCount() == 0) {
-        rascunhoTimer->stop();
-        event->accept();
-        emit janelaFechada();
-        return;
-    }
+    rascunhoTimer->stop();
 
-    if (idOrcamentoAtual > 0) {
-        auto resp = QMessageBox::question(this, "Orçamento",
-            QString("Deseja salvar as alterações no orçamento nº %1?").arg(idOrcamentoAtual),
-            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-        if (resp == QMessageBox::Cancel || (resp == QMessageBox::Yes && !salvarOrcamento())) {
-            event->ignore();
-            return;
+    if (!finalizado) {
+        if (idOrcamentoAtual > 0) {
+            // fechar pelo X: o orcamento continua salvo, pergunta so pelas alteracoes
+            if (modeloSelecionados->rowCount() > 0) {
+                auto resp = QMessageBox::question(this, "Orçamento",
+                    QString("Deseja salvar as alterações no orçamento nº %1?").arg(idOrcamentoAtual),
+                    QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+                if (resp == QMessageBox::Cancel || (resp == QMessageBox::Yes && !salvarOrcamento())) {
+                    event->ignore();
+                    return;
+                }
+            }
+        } else if (escreveuRascunho || modeloSelecionados->rowCount() > 0) {
+            // venda nao concluida: sempre fica no rascunho, sem perguntar.
+            // Grava ja o que estiver pendente no timer. Uma venda nova que nao
+            // teve nenhum produto nao mexe no rascunho existente.
+            salvarRascunho();
         }
-    } else {
-        auto resp = QMessageBox::question(this, "Cancelar Venda",
-            "Deseja salvar um rascunho para continuar esta venda depois?",
-            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-        if (resp == QMessageBox::Cancel) {
-            event->ignore();
-            return;
-        }
-        rascunhoTimer->stop();
-        if (resp == QMessageBox::Yes)
-            salvarRascunho();   // grava ja o que estiver pendente no timer
-        else
-            descartarRascunho();
     }
 
     finalizado = true;
@@ -1040,7 +1027,27 @@ void venda::on_Ledit_Pesquisa_returnPressed()
 
 void venda::on_Btn_CancelarVenda_clicked()
 {
-    // as perguntas (rascunho / orcamento) ficam no closeEvent, que vale tambem para o X
+    if (idOrcamentoAtual > 0) {
+        // cancelar um orcamento reaberto exclui o orcamento
+        auto resp = QMessageBox::question(this, "Cancelar Orçamento",
+            QString("Excluir o orçamento nº %1?\nEssa ação não pode ser desfeita.")
+                .arg(idOrcamentoAtual),
+            QMessageBox::Yes | QMessageBox::No);
+        if (resp != QMessageBox::Yes)
+            return;
+
+        auto r = orcServ.descartar(idOrcamentoAtual);
+        if (!r.ok) {
+            QMessageBox::warning(this, "Orçamento", r.msg);
+            return;
+        }
+        emit orcamentoSalvo();  // atualiza a lista de orcamentos
+        finalizado = true;
+        this->close();
+        return;
+    }
+
+    // venda: o closeEvent grava o rascunho
     this->close();
 }
 

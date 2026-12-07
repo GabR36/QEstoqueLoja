@@ -114,6 +114,7 @@ private:
     ModeloVendasRascunho *modeloView = nullptr;
     RascunhoVenda_service rascunhoServ;
     void atualizarRascunhoView();
+    void selecionarPrimeiraLinha();
     void mostrarProdutosLista(const QList<ProdutoVendidoDTO> &produtos);
     void restaurarRascunho();
     void descartarRascunho();

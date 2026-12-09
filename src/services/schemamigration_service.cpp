@@ -1714,7 +1714,9 @@ SchemaMigration_service::Resultado SchemaMigration_service::update() {
             QSqlQuery query(db);
             qDebug() << "É Postgre?: " << DatabaseConnection_service::isPostgres();
 
-            if(DatabaseConnection_service::isPostgres()){
+            const bool postgres = DatabaseConnection_service::isPostgres();
+
+            if(postgres){
                 if(!query.exec("ALTER TABLE rascunho_venda ADD tipo INTEGER NOT NULL "
                                 "DEFAULT 0")){
                     qDebug() << "Erro migracao 15:" << query.lastError().text();
@@ -1774,6 +1776,31 @@ SchemaMigration_service::Resultado SchemaMigration_service::update() {
                 }
 
 
+            }
+
+            const QString colunas =
+                "  id_cliente      INTEGER NOT NULL,"
+                "  data_hora       TEXT    NOT NULL,"
+                "  valor           DECIMAL(10,2) NOT NULL DEFAULT 0," // abatido da divida
+                "  forma_pagamento TEXT    DEFAULT '',"
+                "  taxa            DECIMAL(10,2) DEFAULT 0,"          // % (cartao)
+                "  valor_final     DECIMAL(10,2) DEFAULT 0,"          // valor com taxa
+                "  valor_recebido  DECIMAL(10,2) DEFAULT 0,"
+                "  troco           DECIMAL(10,2) DEFAULT 0,"
+                "  observacao      TEXT    DEFAULT ''";
+
+            bool ok = query.exec(postgres
+                                     ? "CREATE TABLE IF NOT EXISTS pagamentos_cliente (id SERIAL PRIMARY KEY," + colunas + ")"
+                                     : "CREATE TABLE IF NOT EXISTS pagamentos_cliente (id INTEGER PRIMARY KEY AUTOINCREMENT," + colunas + ")")
+                      && query.exec("CREATE INDEX IF NOT EXISTS idx_pagamentos_cliente_cliente "
+                                    "ON pagamentos_cliente (id_cliente)")
+                      && query.exec("ALTER TABLE entradas_vendas ADD COLUMN id_pagamento_cliente INTEGER")
+                      && query.exec("CREATE INDEX IF NOT EXISTS idx_entradas_vendas_pagamento "
+                                    "ON entradas_vendas (id_pagamento_cliente)");
+            if (!ok) {
+                qDebug() << "Erro migracao 15:" << query.lastError().text();
+                db.rollback();
+                break;
             }
 
             if (!setSchemaVersion(15)) {

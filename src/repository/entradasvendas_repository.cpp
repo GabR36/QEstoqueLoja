@@ -78,9 +78,10 @@ double EntradasVendas_repository::getValorTotalEntradasFromClientes(qlonglong id
 
     QSqlQuery queryEntradas(db);
     queryEntradas.prepare(
-        "SELECT SUM(ev.valor_final) FROM entradas_vendas ev "
+        // total = valor abatido da divida (valor_final inclui a taxa do cartao)
+        "SELECT SUM(ev.total) FROM entradas_vendas ev "
         "JOIN vendas2 v ON ev.id_venda = v.id "
-        "WHERE v.id_cliente = :id_cliente"
+        "WHERE v.id_cliente = :id_cliente AND v.forma_pagamento = 'Prazo'"
         );
     queryEntradas.bindValue(":id_cliente", idcliente);
 
@@ -139,9 +140,10 @@ void EntradasVendas_repository::listarEntradasVenda(QSqlQueryModel *model, qlong
         return;
     }
     QSqlQuery query(db);
+    // id_pagamento_cliente (coluna 11) fica escondido na tela
     query.prepare("SELECT total, data_hora, forma_pagamento, valor_final, troco, taxa, valor_recebido, "
-                  "desconto, id, adicionado_em, atualizado_em "
-                  "FROM entradas_vendas WHERE id_venda = :idvenda");
+                  "desconto, id, adicionado_em, atualizado_em, id_pagamento_cliente "
+                  "FROM entradas_vendas WHERE id_venda = :idvenda ORDER BY data_hora, id");
     query.bindValue(":idvenda", idvenda);
     query.exec();
     model->setQuery(std::move(query));
@@ -182,3 +184,57 @@ bool EntradasVendas_repository::deletarPorIdVenda(qlonglong idvenda){
     }
 }
 
+qlonglong EntradasVendas_repository::inserir(const EntradaVendaDTO &e)
+{
+    if (!DatabaseConnection_service::open()) {
+        qDebug() << "banco de dados nao abriu inserir entrada";
+        return -1;
+    }
+
+    const bool postgres = DatabaseConnection_service::isPostgres();
+    QString sql = "INSERT INTO entradas_vendas (id_venda, total, data_hora, forma_pagamento, "
+                  "valor_recebido, troco, taxa, valor_final, desconto, id_pagamento_cliente) "
+                  "VALUES (:idVenda, :total, :dataHora, :forma, :recebido, :troco, :taxa, "
+                  ":valorFinal, :desconto, :idPagamento)";
+    if (postgres)
+        sql += " RETURNING id";
+
+    QSqlQuery query(db);
+    query.prepare(sql);
+    query.bindValue(":idVenda", e.idVenda);
+    query.bindValue(":total", e.total);
+    query.bindValue(":dataHora", e.dataHora);
+    query.bindValue(":forma", e.formaPagamento);
+    query.bindValue(":recebido", e.valorRecebido);
+    query.bindValue(":troco", e.troco);
+    query.bindValue(":taxa", e.taxa);
+    query.bindValue(":valorFinal", e.valorFinal);
+    query.bindValue(":desconto", e.desconto);
+    query.bindValue(":idPagamento", e.idPagamentoCliente > 0 ? QVariant(e.idPagamentoCliente)
+                                                             : QVariant(QMetaType(QMetaType::LongLong)));
+    if (!query.exec()) {
+        qDebug() << "Erro ao inserir entrada:" << query.lastError().text();
+        return -1;
+    }
+
+    QVariant id;
+    if (postgres) {
+        if (query.next())
+            id = query.value(0);
+    } else {
+        id = query.lastInsertId();
+    }
+    return id.isValid() ? id.toLongLong() : -1;
+}
+
+qlonglong EntradasVendas_repository::getIdPagamentoCliente(qlonglong idEntrada)
+{
+    if (!DatabaseConnection_service::open())
+        return -1;
+    QSqlQuery query(db);
+    query.prepare("SELECT id_pagamento_cliente FROM entradas_vendas WHERE id = :id");
+    query.bindValue(":id", idEntrada);
+    if (!query.exec() || !query.next() || query.value(0).isNull())
+        return -1;
+    return query.value(0).toLongLong();
+}

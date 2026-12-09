@@ -38,6 +38,10 @@ private slots:
 
     void on_Ledit_Pesquisa_textChanged(const QString &arg1);
 
+    void on_Btn_ReceberPagamento_clicked();
+
+    void on_Btn_Extrato_clicked();
+
 private:
     Ui::Clientes *ui;
     QSqlDatabase db = QSqlDatabase::database();
@@ -49,6 +53,8 @@ private:
     Vendas_service vendaServ;
     Financeiro_service financeiroServ;
     EntradasVendas_service entradaServ;
+    // id e nome do cliente selecionado na tabela; false se nenhum
+    bool clienteSelecionado(qlonglong &id, QString &nome);
 };
 
 #endif // CLIENTES_H

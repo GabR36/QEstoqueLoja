@@ -109,6 +109,7 @@ set(QESTOQUE_SOURCES
     src/services/schemamigration_service.cpp
     src/services/escposprinter_service.cpp
     src/services/financeiro_service.cpp
+    src/services/recebimentocliente_service.cpp
 
 
     src/repository/Produto_repository.cpp
@@ -122,6 +123,7 @@ set(QESTOQUE_SOURCES
     src/repository/produtovenda_repository.cpp
     src/repository/entradasvendas_repository.cpp
     src/repository/relatorios_repository.cpp
+    src/repository/recebimentocliente_repository.cpp
 
     src/util/datautil.cpp
     src/util/ibptutil.cpp
@@ -272,6 +274,11 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/repository/Produto_repository.h
         src/repository/Produto_repository.cpp
         src/util/printutil.h src/util/printutil.cpp
+        src/impressaodocumento.h src/impressaodocumento.cpp
+        src/receberpagamentocliente.h src/receberpagamentocliente.cpp
+        src/services/recebimentocliente_service.h src/services/recebimentocliente_service.cpp
+        src/repository/recebimentocliente_repository.h src/repository/recebimentocliente_repository.cpp
+        src/dto/PagamentoCliente_dto.h
         src/services/barcode_service.h src/services/barcode_service.cpp
         src/util/codigobarrasutil.h src/util/codigobarrasutil.cpp
         src/services/acbr_service.h src/services/acbr_service.cpp

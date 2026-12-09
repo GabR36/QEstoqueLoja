@@ -1748,15 +1748,32 @@ SchemaMigration_service::Resultado SchemaMigration_service::update() {
                 //                                                                     data_hora);
 
                 // o rascunho antigo era gravado com id = 1 fixo, sem avancar a
-                // sequencia do SERIAL; sem isto o primeiro orcamento (INSERT sem id)
-                // receberia o id 1 e daria chave duplicada
-                if(!query.exec("SELECT setval(pg_get_serial_sequence('rascunho_venda','id'), "
-                                "COALESCE((SELECT MAX(id) FROM rascunho_venda), 1))")){
+                // sequencia; sem isto o primeiro orcamento (INSERT sem id)
+                // receberia o id 1 e daria chave duplicada.
+                // bancos convertidos do SQLite pelo pgloader: "id INTEGER PRIMARY KEY"
+                // (sem AUTOINCREMENT) vira bigint sem sequence/default, e o INSERT
+                // sem id de rascunho/orcamento falha com id NULL. Garante a sequence.
+                // (se ja houver sequence, p.ex. SERIAL renomeado de rascunho_venda_nova,
+                // so ressincroniza o valor dela)
+                if(!query.exec(
+                    "DO $$ "
+                    "DECLARE seq text; "
+                    "BEGIN "
+                    "  seq := pg_get_serial_sequence('rascunho_venda', 'id'); "
+                    "  IF seq IS NULL THEN "
+                    "    CREATE SEQUENCE IF NOT EXISTS rascunho_venda_id_seq; "
+                    "    ALTER SEQUENCE rascunho_venda_id_seq OWNED BY rascunho_venda.id; "
+                    "    ALTER TABLE rascunho_venda ALTER COLUMN id "
+                    "      SET DEFAULT nextval('rascunho_venda_id_seq'); "
+                    "    seq := 'rascunho_venda_id_seq'; "
+                    "  END IF; "
+                    "  PERFORM setval(seq, COALESCE((SELECT MAX(id) FROM rascunho_venda), 0) + 1, false); "
+                    "END $$")){
                     qDebug() << "Erro migracao 15:" << query.lastError().text();
                     db.rollback();
                     break;
                 }else{
-                    qDebug() << "executou query setval migração 15";
+                    qDebug() << "executou query sequence migração 15";
                 }
             }
             else {

@@ -89,6 +89,16 @@ cmake -S . -B build
 cmake --build build
 ```
 
+---
+
+## Créditos
+
+### Ícones
+
+Breeze Icon Theme — Copyright (C) 2014 Uri Herrera e outros.
+Licença: GNU Lesser General Public License (LGPL), versão 3 ou posterior.
+https://invent.kde.org/frameworks/breeze-icons
+
 # Contato
 
 - Gabriel <gabrielchuede.publico@gmail.com>

@@ -10,6 +10,13 @@
         <file>QEstoqueLOja/AppIcon.rc</file>
         <file>QEstoqueLOja/addblack.svg</file>
         <file>QEstoqueLOja/settings.svg</file>
+        <file>QEstoqueLOja/view-financial-account-cash.svg</file>
+        <file>QEstoqueLOja/document-edit-sign.svg</file>
+        <file>QEstoqueLOja/view-barcode.svg</file>
+        <file>QEstoqueLOja/mail-mark-unread.svg</file>
+        <file>QEstoqueLOja/im-user.svg</file>
+        <file>QEstoqueLOja/network-server-database.svg</file>
+        <file>QEstoqueLOja/configure.svg</file>
         <file>QEstoqueLOja/mkaoyvblContraste.png</file>
         <file>QEstoqueLOja/restart.svg</file>
         <file>QEstoqueLOja/baobab.svg</file>

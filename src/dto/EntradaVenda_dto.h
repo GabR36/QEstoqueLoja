@@ -3,7 +3,11 @@
 #include <QString>
 
 struct EntradaVendaDTO {
+    qlonglong id = -1;
     qlonglong idVenda;
+    // pagamento do cliente (FIFO) de que esta entrada faz parte; -1 = pagamento
+    // feito direto na venda
+    qlonglong idPagamentoCliente = -1;
     double total;
     QString dataHora;
     QString formaPagamento;

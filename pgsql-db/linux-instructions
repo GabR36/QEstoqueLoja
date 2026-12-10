@@ -1,0 +1,11 @@
+ter pasta acessivel no samba
+sudo mkdir /mnt/qestoque
+sudo mount -t cifs //192.168.123.123/publico/pasta /mnt/qestoque -o guest,rw,uid=1000,gid=1000,file_mode=0777,dir_mode=0777
+
+selecione em pasta postgre /mnt/qestoque
+editar /etc/fstab, add essa linbha por ultimo:
+//192.168.18.150/publico/qestoqueloja/qestoque-prod-arquivos /mnt/qestoque-prod cifs guest,rw,uid=1000,gid=1000,file_mode=0777,dir_mode=0777,_netdev,nofail 0 0
+
+#sudo mount -t cifs //192.168.18.150/publico/qestoqueloja/qestoque-prod-arquivos /mnt/qestoque-prod -o guest,rw,uid=1000,gid=1000,file_mode=0777,dir_mode=0777
+
+

@@ -91,7 +91,7 @@ double Produto_Service::calcularPercentualLucro(double precoFornecedor, double p
     return ((precoFinal - precoFornecedor) / precoFornecedor) * 100.0;
 }
 
-Produto_Service::Resultado Produto_Service::inserir(const ProdutoDTO &p)
+Produto_Service::Resultado Produto_Service::inserir(const ProdutoDTO &p, qlonglong *novoId)
 {
     Resultado v1 = validar(p);
     if (!v1.ok) return v1;
@@ -107,8 +107,15 @@ Produto_Service::Resultado Produto_Service::inserir(const ProdutoDTO &p)
     ProdutoDTO dbData = converterDadosParaDB(p);
 
     QString erroSQL;
-    if (!repo.inserir(dbData, erroSQL)) {
+    qlonglong id = 0;
+    if (!repo.inserir(dbData, erroSQL, &id)) {
         return {false, ProdutoErro::ErroBanco, erroSQL};
+    }
+    if (novoId) *novoId = id;
+
+    if (!p.categorias.isEmpty()) {
+        Resultado rc = definirCategoriasProduto(id, p.categorias);
+        if (!rc.ok) return rc;
     }
 
     return {true, ProdutoErro::Nenhum, ""};
@@ -125,9 +132,9 @@ Produto_Service::Resultado Produto_Service::deletar(const QString &id){
 
 }
 
-int Produto_Service::listarProdutos(QSqlQueryModel *model)
+int Produto_Service::listarProdutos(QSqlQueryModel *model, qlonglong idCategoria)
 {
-    return repo.listarProdutos(model);
+    return repo.listarProdutos(model, idCategoria);
 }
 
 QSqlQueryModel* Produto_Service::getProdutoPeloCodigo(const QString &codigoBarras){
@@ -166,17 +173,17 @@ QString Produto_Service::normalizeText(const QString &text) {
 
 }
 
-int Produto_Service::pesquisar(const QString &texto, QSqlQueryModel* model)
+int Produto_Service::pesquisar(const QString &texto, QSqlQueryModel* model, qlonglong idCategoria)
 {
     QString normalizado = normalizeText(texto);
 
     if (normalizado.trimmed().isEmpty()) {
-        return repo.listarProdutos(model); // fallback padrão
+        return repo.listarProdutos(model, idCategoria); // fallback padrão
     }
 
     QStringList palavras = normalizado.split(" ", Qt::SkipEmptyParts);
 
-    return repo.pesquisar(palavras, normalizado, model);
+    return repo.pesquisar(palavras, normalizado, model, idCategoria);
 }
 
 Produto_Service::Resultado Produto_Service::alterarVerificarCodigoBarras(const ProdutoDTO &p,
@@ -228,6 +235,66 @@ Produto_Service::Resultado Produto_Service::alterar(const ProdutoDTO &p, const Q
         return {false, ProdutoErro::ErroBanco, erroSQL};
     }
 
+    return {true, ProdutoErro::Nenhum, ""};
+}
+
+QList<CategoriaDTO> Produto_Service::listarCategorias()
+{
+    return repo.listarCategorias();
+}
+
+Produto_Service::Resultado Produto_Service::criarCategoria(const QString &nome, qlonglong *novoId)
+{
+    // mesmo padrao das descricoes (maiusculas, sem acento), para a pesquisa
+    // e a checagem de nome repetido baterem; espacos repetidos viram um so
+    const QString limpo = normalizeText(nome.simplified());
+    if (limpo.isEmpty()) {
+        return {false, ProdutoErro::CampoVazio, "Nome da categoria não pode ser vazio."};
+    }
+    if (limpo.size() > 40) {
+        return {false, ProdutoErro::CampoVazio, "Nome da categoria muito longo (máx. 40)."};
+    }
+    if (repo.idCategoriaPeloNome(limpo) > 0) {
+        return {false, ProdutoErro::CategoriaExistente, "Essa categoria já existe."};
+    }
+    QString erroSQL;
+    qlonglong id = 0;
+    if (!repo.inserirCategoria(limpo, id, erroSQL)) {
+        return {false, ProdutoErro::ErroBanco, erroSQL};
+    }
+    if (novoId) *novoId = id;
+    return {true, ProdutoErro::Nenhum, ""};
+}
+
+Produto_Service::Resultado Produto_Service::deletarCategoria(qlonglong id)
+{
+    QString erroSQL;
+    if (!repo.deletarCategoria(id, erroSQL)) {
+        return {false, ProdutoErro::ErroBanco, erroSQL};
+    }
+    return {true, ProdutoErro::Nenhum, ""};
+}
+
+int Produto_Service::contarProdutosNaCategoria(qlonglong id)
+{
+    return repo.contarProdutosNaCategoria(id);
+}
+
+QList<qlonglong> Produto_Service::categoriasDoProduto(qlonglong idProduto)
+{
+    return repo.categoriasDoProduto(idProduto);
+}
+
+Produto_Service::Resultado Produto_Service::definirCategoriasProduto(qlonglong idProduto,
+                                                                     const QList<qlonglong> &ids)
+{
+    if (idProduto <= 0) {
+        return {false, ProdutoErro::ErroBanco, "Produto inválido ao salvar categorias."};
+    }
+    QString erroSQL;
+    if (!repo.definirCategoriasProduto(idProduto, ids, erroSQL)) {
+        return {false, ProdutoErro::ErroBanco, "Erro ao salvar categorias: " + erroSQL};
+    }
     return {true, ProdutoErro::Nenhum, ""};
 }
 

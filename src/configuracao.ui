@@ -6,13 +6,13 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>720</width>
+    <width>900</width>
     <height>660</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>560</width>
+    <width>740</width>
     <height>580</height>
    </size>
   </property>
@@ -36,6 +36,36 @@
     <number>10</number>
    </property>
    <item>
+    <layout class="QHBoxLayout" name="hl_config">
+     <property name="spacing">
+      <number>10</number>
+     </property>
+     <item>
+      <widget class="QListWidget" name="List_Secoes">
+       <property name="minimumSize">
+        <size>
+         <width>170</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>170</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="horizontalScrollBarPolicy">
+        <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>22</width>
+         <height>22</height>
+        </size>
+       </property>
+      </widget>
+     </item>
+     <item>
     <widget class="QTabWidget" name="tabWidget">
      <property name="currentIndex">
       <number>8</number>
@@ -1393,6 +1423,8 @@ border-radius: 0px;</string>
       </widget>
      </widget>
     </widget>
+     </item>
+    </layout>
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout_7">

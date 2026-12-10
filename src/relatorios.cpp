@@ -18,6 +18,10 @@
 #include <QChartView>
 #include "util/pdfexporter.h"
 #include "util/csvexporter.h"
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QLabel>
+#include <QValueAxis>
 
 relatorios::relatorios(QWidget *parent)
     : QWidget(parent)
@@ -41,6 +45,7 @@ relatorios::relatorios(QWidget *parent)
     }
     configurarJanelaInventario();
     configurarJanelaInadimplentes();
+    configurarJanelaCategorias();
 
     connect(ui->Btn_ExportCSV, &QPushButton::clicked, this, &relatorios::exportarCsvAtual);
     connect(ui->Btn_ExportPDF, &QPushButton::clicked, this, &relatorios::exportarPdfAtual);
@@ -477,6 +482,117 @@ void relatorios::configurarJanelaInadimplentes()
 
 // ── Helpers de exportação ──────────────────────────────────────────────────
 
+Relatorios_service::OrdemCategoria relatorios::ordemCategoriaAtual() const
+{
+    return static_cast<Relatorios_service::OrdemCategoria>(CBox_OrdemCat->currentIndex());
+}
+
+void relatorios::configurarJanelaCategorias()
+{
+    // pagina montada no codigo: barra de filtros (item 0 do layout) e o
+    // grafico (item 1), no mesmo formato das outras paginas, para o
+    // exportar PDF (chartViewAtual) funcionar igual
+    auto *pagina = new QWidget(ui->Stacked_Vendas);
+    auto *layPagina = new QVBoxLayout(pagina);
+    auto *filtros = new QHBoxLayout;
+    filtros->setSpacing(6);
+
+    DE_InicioCat = new QDateEdit(pagina);
+    DE_FimCat = new QDateEdit(pagina);
+    for (QDateEdit *de : {DE_InicioCat, DE_FimCat}) {
+        de->setDisplayFormat("dd/MM/yyyy");
+        de->setCalendarPopup(true);
+        de->setMinimumSize(110, 26);
+    }
+    DE_InicioCat->setDate(QDate(QDate::currentDate().year(), 1, 1));
+    DE_FimCat->setDate(QDate::currentDate());
+
+    // mesma ordem do enum Relatorios_service::OrdemCategoria
+    CBox_OrdemCat = new QComboBox(pagina);
+    CBox_OrdemCat->addItems({"Mais vendidas", "Menos vendidas",
+                             "Mais lucrativas", "Menos lucrativas"});
+
+    auto *btnAplicar = new QPushButton("Aplicar", pagina);
+    btnAplicar->setMaximumSize(80, 30);
+
+    filtros->addWidget(new QLabel("De:", pagina));
+    filtros->addWidget(DE_InicioCat);
+    filtros->addWidget(new QLabel("Até:", pagina));
+    filtros->addWidget(DE_FimCat);
+    filtros->addWidget(new QLabel("Mostrar:", pagina));
+    filtros->addWidget(CBox_OrdemCat);
+    filtros->addWidget(btnAplicar);
+    filtros->addStretch();
+    layPagina->addLayout(filtros);
+
+    idxPaginaCategorias = ui->Stacked_Vendas->addWidget(pagina);
+    ui->CBox_VendasMain->addItem("Categorias: vendas e lucro");
+
+    connect(btnAplicar, &QPushButton::clicked, this, [=]() {
+        QDate de  = DE_InicioCat->date();
+        QDate ate = DE_FimCat->date();
+        if (de > ate) {
+            QMessageBox::warning(this, "Período inválido", "A data inicial não pode ser posterior à data final.");
+            return;
+        }
+
+        const auto ordem = ordemCategoriaAtual();
+        QList<CategoriaVendasDTO> dados = relatoriosServ.buscarCategoriasPeriodo(de, ate, ordem);
+        if (dados.isEmpty()) {
+            QMessageBox::information(this, "Sem dados",
+                "Nenhuma categoria cadastrada. Cadastre categorias na janela de produtos.");
+            return;
+        }
+        if (dados.size() > 10)
+            dados = dados.mid(0, 10);
+
+        const bool porLucro = ordem == Relatorios_service::OrdemCategoria::MaisLucrativas
+                              || ordem == Relatorios_service::OrdemCategoria::MenosLucrativas;
+
+        QStringList nomes;
+        QBarSet *set = new QBarSet(porLucro ? "Lucro (R$)" : "Quantidade vendida");
+        double minY = 0, maxY = 0;
+        for (const auto &c : dados) {
+            nomes << c.nome;
+            const double v = porLucro ? c.lucro : c.quantidade;
+            *set << v;
+            minY = std::min(minY, v);
+            maxY = std::max(maxY, v);
+        }
+        if (maxY <= 0 && minY >= 0) maxY = 1; // tudo zero
+
+        connect(set, &QBarSet::hovered, this, [=](bool status, int index) {
+            if (!status || index < 0 || index >= dados.size()) return;
+            const auto &c = dados.at(index);
+            QToolTip::showText(QCursor::pos(),
+                QString("%1\nQtd vendida: %2\nValor vendido: R$ %3\nLucro: R$ %4")
+                    .arg(c.nome)
+                    .arg(portugues.toString(c.quantidade, 'f', 2))
+                    .arg(portugues.toString(c.valor, 'f', 2))
+                    .arg(portugues.toString(c.lucro, 'f', 2)));
+        });
+
+        QString titulo = QString("Categorias %1 (%2 – %3)")
+                         .arg(CBox_OrdemCat->currentText().toLower())
+                         .arg(de.toString("dd/MM/yyyy"))
+                         .arg(ate.toString("dd/MM/yyyy"));
+        QChartView *cv = GraficoHelper::criarBarChart(titulo, nomes, {set}, maxY * 1.1);
+        // lucro pode ser negativo: o helper comeca o eixo em 0
+        if (minY < 0) {
+            const auto eixos = cv->chart()->axes(Qt::Vertical);
+            if (!eixos.isEmpty())
+                if (auto *eixoY = qobject_cast<QValueAxis*>(eixos.first()))
+                    eixoY->setRange(minY * 1.1, std::max(maxY * 1.1, 1.0));
+        }
+        GraficoHelper::inserirChartNaPagina(pagina, cv, 1);
+    });
+    connect(CBox_OrdemCat, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            btnAplicar, &QPushButton::click);
+
+    if (existeProdutoVendido())
+        emit btnAplicar->clicked();
+}
+
 QChartView *relatorios::chartViewAtual()
 {
     QWidget *page = ui->Stacked_Vendas->currentWidget();
@@ -643,6 +759,22 @@ void relatorios::exportarCsvAtual()
         break;
     }
     default:
+        if (idx == idxPaginaCategorias) {
+            auto dados = relatoriosServ.buscarCategoriasPeriodo(
+                DE_InicioCat->date(), DE_FimCat->date(), ordemCategoriaAtual());
+            if (dados.isEmpty()) {
+                QMessageBox::information(this, "Sem dados", "Nenhuma categoria cadastrada.");
+                return;
+            }
+            linhas << QStringList{"Categoria", "Quantidade Vendida", "Valor Vendido (R$)", "Lucro (R$)"};
+            for (const auto &c : dados)
+                linhas << QStringList{c.nome,
+                                      QString::number(c.quantidade, 'f', 2),
+                                      QString::number(c.valor, 'f', 2),
+                                      QString::number(c.lucro, 'f', 2)};
+            nomeArquivo = "relatorio_categorias.csv";
+            break;
+        }
         QMessageBox::information(this, "Não disponível",
             "Esta página não possui dados para exportar.");
         return;

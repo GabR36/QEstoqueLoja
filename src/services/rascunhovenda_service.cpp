@@ -10,10 +10,10 @@ RascunhoVenda_service::RascunhoVenda_service(QObject *parent)
 {
 }
 
-bool RascunhoVenda_service::salvar(const RascunhoVendaSaveDTO &saveDto)
+QString RascunhoVenda_service::produtosParaJson(const QList<ProdutoVendidoDTO> &produtos)
 {
     QJsonArray arr;
-    for (const ProdutoVendidoDTO &p : saveDto.produtos) {
+    for (const ProdutoVendidoDTO &p : produtos) {
         QJsonObject obj;
         obj["idProduto"]    = p.idProduto;
         obj["quantidade"]   = p.quantidade;
@@ -21,12 +21,18 @@ bool RascunhoVenda_service::salvar(const RascunhoVendaSaveDTO &saveDto)
         obj["precoVendido"] = p.precoVendido;
         arr.append(obj);
     }
+    return QString(QJsonDocument(arr).toJson(QJsonDocument::Compact));
+}
 
+bool RascunhoVenda_service::salvar(const RascunhoVendaSaveDTO &saveDto)
+{
     RascunhoVendaDTO rascunho;
     rascunho.idCliente           = saveDto.idCliente;
     rascunho.cpfManual           = saveDto.cpfManual;
     rascunho.dataHora            = saveDto.dataHora;
-    rascunho.produtosJson        = QString(QJsonDocument(arr).toJson(QJsonDocument::Compact));
+    rascunho.produtosJson        = produtosParaJson(saveDto.produtos);
+    for (const ProdutoVendidoDTO &p : saveDto.produtos)
+        rascunho.total += p.quantidade * p.precoVendido;
     rascunho.formaPagamento      = saveDto.formaPagamento;
     rascunho.desconto            = saveDto.desconto;
     rascunho.taxa                = saveDto.taxa;

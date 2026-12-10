@@ -18,7 +18,7 @@ class EntradasVendasPrazo : public QDialog
 public:
     explicit EntradasVendasPrazo(QWidget *parent = nullptr, QString id_venda = "1");
     ~EntradasVendasPrazo();
-    float valorDevidoGlobal;
+    double valorDevidoGlobal = 0;
     void atualizarTabelaPag();
 
 private slots:
@@ -34,7 +34,7 @@ private:
     EntradasVendas_service entradaServ;
     Vendas_service vendasServ;
     QString idVenda, valorVenda, dataHoraVenda, clienteVenda;
-    float valor_Venda;
+    double valor_Venda = 0;
     QSqlQueryModel *modeloEntradas = new QSqlQueryModel;
     QString idEntradaSelec; //id global da entrada selecionada da tabela
 signals:

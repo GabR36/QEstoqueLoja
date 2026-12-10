@@ -5,6 +5,7 @@
 #include <QMessageBox>
 #include "pagamentoaprazo.h"
 #include "delegatehora.h"
+#include "services/recebimentocliente_service.h"
 
 EntradasVendasPrazo::EntradasVendasPrazo(QWidget *parent, QString id_venda)
     : QDialog(parent)
@@ -19,7 +20,7 @@ EntradasVendasPrazo::EntradasVendasPrazo(QWidget *parent, QString id_venda)
     ui->ledit_AddValor->setValidator(validador);
 
     VendasDTO venda = vendasServ.getVenda(idVenda.toLongLong());
-    valor_Venda   = static_cast<float>(venda.valorFinal);
+    valor_Venda   = venda.valorFinal;
     valorVenda    = portugues.toString(valor_Venda, 'f', 2);
     dataHoraVenda = portugues.toString(
         QDateTime::fromString(venda.dataHora, Qt::ISODate), "dd/MM/yyyy");
@@ -38,6 +39,7 @@ EntradasVendasPrazo::EntradasVendasPrazo(QWidget *parent, QString id_venda)
     ui->tview_Entradas->setColumnWidth(0,100);
     ui->tview_Entradas->setColumnWidth(1,150);
     ui->tview_Entradas->setColumnWidth(2,160);
+    ui->tview_Entradas->setColumnHidden(11, true);   // id_pagamento_cliente
 
     DelegateHora *delegateHora = new DelegateHora(this);
     ui->tview_Entradas->setItemDelegateForColumn(1, delegateHora);
@@ -58,14 +60,17 @@ EntradasVendasPrazo::~EntradasVendasPrazo()
 }
 
 void EntradasVendasPrazo::atualizarTabelaPag(){
+    // em centavos, para 0,01 de arredondamento nao deixar a venda em aberto
     QList<EntradaVendaDTO> entradas = entradaServ.getEntradasFromVenda(idVenda.toLongLong());
-    float valorDevido = valor_Venda;
+    qint64 devidoCentavos = RecebimentoCliente_service::centavos(valor_Venda);
     for (const auto &e : entradas)
-        valorDevido -= static_cast<float>(e.total);
+        devidoCentavos -= RecebimentoCliente_service::centavos(e.total);
+    const double valorDevido = devidoCentavos / 100.0;
 
     entradaServ.listarEntradasVenda(modeloEntradas, idVenda.toLongLong());
+    ui->tview_Entradas->setColumnHidden(11, true);
 
-    vendasServ.atualizarEstaPago(idVenda.toLongLong(), valorDevido <= 0);
+    RecebimentoCliente_service().atualizarEstaPago(idVenda.toLongLong());
 
     ui->label_5->setText("Devendo: R$" + portugues.toString(valorDevido, 'f', 2));
     if (valorDevido > 0) {
@@ -84,10 +89,23 @@ void EntradasVendasPrazo::atualizarTabelaPag(){
 
 void EntradasVendasPrazo::on_btn_AddValor_clicked()
 {
-    float valorInseridoIngles = ui->ledit_AddValor->text().toFloat();
-    float valorInserido = portugues.toFloat(ui->ledit_AddValor->text());
-    // se tiver algo a dever e o valor informado for menor ou igual ao valor devido
-    if ((valorDevidoGlobal > 0) && (valorInseridoIngles <= valorDevidoGlobal)) {
+    bool ok = false;
+    double valorInserido = portugues.toDouble(ui->ledit_AddValor->text(), &ok);
+    if (!ok)
+        valorInserido = ui->ledit_AddValor->text().toDouble(&ok);
+    const qint64 inserido = RecebimentoCliente_service::centavos(valorInserido);
+    const qint64 devido = RecebimentoCliente_service::centavos(valorDevidoGlobal);
+    if (!ok || inserido <= 0) {
+        QMessageBox::warning(this, "Erro", "Informe um valor válido.");
+        return;
+    }
+    if (inserido > devido) {
+        QMessageBox::warning(this, "Erro",
+            "O valor passa do que falta pagar nesta compra (R$ " + portugues.toString(valorDevidoGlobal, 'f', 2) +
+            ").\nPara pagar várias compras de uma vez use \"Receber pagamento\" na tela de clientes.");
+        return;
+    }
+    if (devido > 0) {
 
         pagamentoAPrazo *pgmntPrazo= new pagamentoAPrazo(idVenda, portugues.toString(valorInserido, 'f', 2), clienteVenda,
                                                           portugues.toString(QDateTime::currentDateTime(), "yyyy-MM-dd hh:mm:ss"));
@@ -130,10 +148,30 @@ void EntradasVendasPrazo::on_btn_DeletarEntrada_clicked()
             );
         // Verifica a resposta do usuário
         if (resposta == QMessageBox::Yes) {
-            auto res = entradaServ.deletarEntradaPorId(idEntradaSelec.toLongLong());
-            if (!res.ok) {
-                qDebug() << "Erro ao deletar entrada:" << res.msg;
+            RecebimentoCliente_service recebServ;
+            const qlonglong idPag = entradaServ.getIdPagamentoCliente(idEntradaSelec.toLongLong());
+            bool desfazerTudo = false;
+            if (idPag > 0) {
+                // entrada feita pelo "Receber pagamento" do cliente, que pode
+                // ter abatido outras compras tambem
+                QMessageBox caixa(QMessageBox::Question, "Pagamento agrupado",
+                                  QString("Esta entrada faz parte do pagamento nº %1, que pode ter "
+                                          "abatido outras compras do cliente.\n\n"
+                                          "Desfazer o pagamento inteiro ou apagar só esta parte?").arg(idPag),
+                                  QMessageBox::NoButton, this);
+                QPushButton *btnTudo  = caixa.addButton("Desfazer pagamento inteiro", QMessageBox::AcceptRole);
+                QPushButton *btnParte = caixa.addButton("Só esta parte", QMessageBox::ActionRole);
+                caixa.addButton("Cancelar", QMessageBox::RejectRole);
+                caixa.exec();
+                if (caixa.clickedButton() == btnTudo)
+                    desfazerTudo = true;
+                else if (caixa.clickedButton() != btnParte)
+                    return;
             }
+            auto res = desfazerTudo ? recebServ.desfazerPagamento(idPag)
+                                    : recebServ.apagarEntrada(idEntradaSelec.toLongLong());
+            if (!res.ok)
+                QMessageBox::warning(this, "Erro", res.msg);
             atualizarTabelaPag();
             emit entradaConcluida();
         } else {

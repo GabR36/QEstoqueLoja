@@ -20,6 +20,10 @@ public:
     bool deletarPorIdVenda(qlonglong idvenda);
     void listarEntradasVenda(QSqlQueryModel *model, qlonglong idvenda);
     bool deletarEntradaPorId(qlonglong id);
+    // devolve o id gerado ou -1. idPagamentoCliente <= 0 grava vazio
+    qlonglong inserir(const EntradaVendaDTO &entrada);
+    // id do pagamento do cliente de que a entrada faz parte, ou -1
+    qlonglong getIdPagamentoCliente(qlonglong idEntrada);
 private:
     QSqlDatabase db;
 

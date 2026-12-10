@@ -25,7 +25,7 @@
 #include "services/contingencia_service.h"
 
 
-#define VERSAO_QE "2.11.0"
+#define VERSAO_QE "2.12.0"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -126,7 +126,7 @@ private:
     void setarIconesJanela();
     //QModelIndex selected_index;
 
-    const int ultimaVersaoSchema = 14;
+    const int ultimaVersaoSchema = 15;
 
 
     void mostrarProdutoPorCodigoBarras(const QString &codigo);
@@ -135,6 +135,7 @@ private:
 
 protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
+    qlonglong filtroCategoriaAtual() const;
     QString getIdProdSelected();
 signals:
     void localSetado();

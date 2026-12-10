@@ -20,6 +20,7 @@ enum class ProdutoErro {
     QuantidadeInvalida,
     ErroBanco,
     PrecoInvalido,
+    CategoriaExistente,
     Update
 };
 
@@ -35,7 +36,8 @@ public:
   explicit Produto_Service(QObject *parent = nullptr);
 
   Resultado validar(const ProdutoDTO &p);
-  Resultado inserir(const ProdutoDTO &p);
+  // salva tambem p.categorias; novoId recebe o id do produto criado
+  Resultado inserir(const ProdutoDTO &p, qlonglong *novoId = nullptr);
   bool codigoBarrasExiste(const QString &codigo);
 
   double calcularPrecoFinal(double precoFornecedor, double percentualLucro);
@@ -44,11 +46,12 @@ public:
   static double round2(double v);
   static float round2f(float v);
   // retornam o total de produtos encontrados (sem o LIMIT da tabela), -1 em erro
-  int listarProdutos(QSqlQueryModel *model);
+  // idCategoria: 0 = todas, Produto_Repository::FiltroSemCategoria = sem categoria
+  int listarProdutos(QSqlQueryModel *model, qlonglong idCategoria = 0);
   QSqlQueryModel *getProdutoPeloCodigo(const QString &codigoBarras);
   Resultado deletar(const QString &id);
   static QString normalizeText(const QString &text);
-  int pesquisar(const QString &texto, QSqlQueryModel *model);
+  int pesquisar(const QString &texto, QSqlQueryModel *model, qlonglong idCategoria = 0);
   QSqlDatabase db;
   QLocale portugues;
   IbptUtil ibpt;
@@ -58,6 +61,13 @@ public:
   Resultado alterar(const ProdutoDTO &p, const QString &id);
   Resultado alterarVerificarCodigoBarras(const ProdutoDTO &p, const QString &codigo, const QString &id);
   QStringList obterSugestoesLocal();
+  // categorias
+  QList<CategoriaDTO> listarCategorias();
+  Resultado criarCategoria(const QString &nome, qlonglong *novoId = nullptr);
+  Resultado deletarCategoria(qlonglong id);
+  int contarProdutosNaCategoria(qlonglong id);
+  QList<qlonglong> categoriasDoProduto(qlonglong idProduto);
+  Resultado definirCategoriasProduto(qlonglong idProduto, const QList<qlonglong> &ids);
   Resultado atualizarLocalProduto(qlonglong id, const QString &novoLocal);
   Produto_Service::Resultado updateAumentarQuantidadeProduto(qlonglong idprod, double quantia);
   ProdutoDTO getProduto(qlonglong id);

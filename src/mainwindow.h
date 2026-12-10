@@ -135,6 +135,7 @@ private:
 
 protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
+    qlonglong filtroCategoriaAtual() const;
     QString getIdProdSelected();
 signals:
     void localSetado();

@@ -90,6 +90,9 @@ MainWindow::MainWindow(QWidget *parent)
     // mostrar na tabela da aplicaçao a tabela do banco de dados.
     // header estilizado via stylesheet global
     ui->Ledit_Pesquisa->installEventFilter(this);
+    // filtro por categoria (recarrega as categorias sozinho ao abrir)
+    connect(ui->CBox_FiltroCategoria, &FiltroCategoriaCombo::filtroAlterado,
+            this, &MainWindow::on_Btn_Pesquisa_clicked);
     atualizarTableview();
     model->setHeaderData(0, Qt::Horizontal, tr("ID"));
     model->setHeaderData(1, Qt::Horizontal, tr("Quantidade"));
@@ -234,7 +237,12 @@ void MainWindow::setarIconesJanela(){
 
 void MainWindow::atualizarTableview()
 {
-    mostrarQtdeCatalogo(produtoService->listarProdutos(model));
+    mostrarQtdeCatalogo(produtoService->listarProdutos(model, filtroCategoriaAtual()));
+}
+
+qlonglong MainWindow::filtroCategoriaAtual() const
+{
+    return ui->CBox_FiltroCategoria->idCategoria();
 }
 
 // total de produtos encontrados pela listagem/pesquisa, mesmo que a tabela
@@ -288,7 +296,7 @@ void MainWindow::on_Btn_Pesquisa_clicked()
 {
     QString inputText = ui->Ledit_Pesquisa->text();
 
-    mostrarQtdeCatalogo(produtoService->pesquisar(inputText, model));
+    mostrarQtdeCatalogo(produtoService->pesquisar(inputText, model, filtroCategoriaAtual()));
 
     if (!model) {
         QMessageBox::warning(this, "Erro", "Erro ao realizar a pesquisa.");

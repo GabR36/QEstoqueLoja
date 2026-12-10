@@ -267,6 +267,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/monitorfiscal.h src/monitorfiscal.cpp src/monitorfiscal.ui
         src/subclass/menuitem.h src/subclass/menuitem.cpp
         src/subclass/categoriasselector.h src/subclass/categoriasselector.cpp
+        src/subclass/filtrocategoriacombo.h src/subclass/filtrocategoriacombo.cpp
         src/dto/Categoria_dto.h
         src/delegateambiente.h src/delegateambiente.cpp
         src/delegatestatuscontingencia.h src/delegatestatuscontingencia.cpp

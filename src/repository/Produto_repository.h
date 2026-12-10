@@ -33,8 +33,11 @@ public:
     ProdutoDTO getProduto(qlonglong id);
     // retornam o total de produtos que a consulta encontra (sem o LIMIT),
     // ou -1 em caso de erro
-    int listarProdutos(QSqlQueryModel *model);
-    int pesquisar(const QStringList &palavras, const QString &textoNormalizado, QSqlQueryModel *model);
+    // idCategoria: 0 = todas, FiltroSemCategoria = sem categoria, >0 = a categoria
+    static constexpr qlonglong FiltroSemCategoria = -1;
+    int listarProdutos(QSqlQueryModel *model, qlonglong idCategoria = 0);
+    int pesquisar(const QStringList &palavras, const QString &textoNormalizado, QSqlQueryModel *model,
+                  qlonglong idCategoria = 0);
     ProdutoDTO getProdutoPeloCodBarras(const QString &codigo);
     bool updateDiminuirQuantidadeProduto(qlonglong idprod, double quantia);
     QVariantMap getProdutoPorCodBarrasMap(const QString &codigo);

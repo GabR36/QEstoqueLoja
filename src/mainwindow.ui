@@ -607,6 +607,42 @@ QPushButton:pressed {
        </widget>
       </item>
       <item>
+       <spacer name="spacerFiltroCategoria">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeType">
+         <enum>QSizePolicy::Policy::Fixed</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>10</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="FiltroCategoriaCombo" name="CBox_FiltroCategoria">
+        <property name="minimumSize">
+         <size>
+          <width>200</width>
+          <height>32</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>280</width>
+          <height>32</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">  background-color: gray;
+</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <spacer name="searchSpacer">
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>
@@ -866,6 +902,11 @@ QPushButton:pressed {
    <class>CustomLineEdit</class>
    <extends>QLineEdit</extends>
    <header>customlineedit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>FiltroCategoriaCombo</class>
+   <extends>QComboBox</extends>
+   <header>filtrocategoriacombo.h</header>
   </customwidget>
  </customwidgets>
  <resources>

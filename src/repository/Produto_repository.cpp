@@ -87,7 +87,18 @@ bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL, qlonglon
     return true;
 }
 
-int Produto_Repository::listarProdutos(QSqlQueryModel* model)
+// filtro de categoria da tela principal: 0 = todas, -1 = sem categoria,
+// >0 = id da categoria (usa o placeholder :idcat)
+static QString filtroCategoriaSql(qlonglong idCategoria)
+{
+    if (idCategoria == Produto_Repository::FiltroSemCategoria)
+        return "id NOT IN (SELECT id_produto FROM produto_categorias)";
+    if (idCategoria > 0)
+        return "id IN (SELECT id_produto FROM produto_categorias WHERE id_categoria = :idcat)";
+    return QString();
+}
+
+int Produto_Repository::listarProdutos(QSqlQueryModel* model, qlonglong idCategoria)
 {
     if (!model) {
         qDebug() << "Model inválido em listarProdutos";
@@ -97,10 +108,22 @@ int Produto_Repository::listarProdutos(QSqlQueryModel* model)
         qDebug() << "db nao aberto ao salvar resumo nota";
         return -1;
     }
-    model->setQuery("SELECT * FROM produtos ORDER BY id DESC LIMIT 240", db);
+    const QString filtro = filtroCategoriaSql(idCategoria);
+    const QString where = filtro.isEmpty() ? QString() : " WHERE " + filtro;
+
+    QSqlQuery query(db);
+    query.prepare("SELECT * FROM produtos" + where + " ORDER BY id DESC LIMIT 240");
+    if (idCategoria > 0) query.bindValue(":idcat", idCategoria);
+    if (!query.exec()) {
+        qDebug() << "[SQL ERROR] listarProdutos:" << query.lastError().text();
+        return -1;
+    }
+    model->setQuery(std::move(query));
 
     QSqlQuery count(db);
-    if (!count.exec("SELECT COUNT(*) FROM produtos") || !count.next()) {
+    count.prepare("SELECT COUNT(*) FROM produtos" + where);
+    if (idCategoria > 0) count.bindValue(":idcat", idCategoria);
+    if (!count.exec() || !count.next()) {
         qDebug() << "[SQL ERROR] contar produtos:" << count.lastError().text();
         return -1;
     }
@@ -157,7 +180,8 @@ bool Produto_Repository::deletar(const QString &id, QString &erroSQL)
 }
 
 int Produto_Repository::pesquisar(const QStringList &palavras,
-                                              const QString &textoNormalizado, QSqlQueryModel* model)
+                                              const QString &textoNormalizado, QSqlQueryModel* model,
+                                              qlonglong idCategoria)
 {
     if (!model) {
         qDebug() << "Model inválido em pesquisar";
@@ -184,7 +208,13 @@ int Produto_Repository::pesquisar(const QStringList &palavras,
                 "WHERE UPPER(c.nome) LIKE UPPER(:busca))";
     }
 
+    const QString filtroCat = filtroCategoriaSql(idCategoria);
+    if (!filtroCat.isEmpty())
+        where = "(" + where + ") AND " + filtroCat;
+
     auto bindFiltro = [&](QSqlQuery &q) {
+        if (idCategoria > 0)
+            q.bindValue(":idcat", idCategoria);
         if (palavras.size() > 1) {
             for (int i = 0; i < palavras.size(); ++i) {
                 q.bindValue(QString(":p%1").arg(i), "%" + palavras[i] + "%");

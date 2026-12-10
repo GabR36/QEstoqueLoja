@@ -32,8 +32,13 @@ venda::venda(QWidget *parent, qlonglong idOrcamento, bool restaurarRascunho) :
     ui->setupUi(this);
     tituloBase = windowTitle();
 
-    mostrarQtdeCatalogo(prodServ.listarProdutos(modeloProdutos));
+    mostrarQtdeCatalogo(prodServ.listarProdutos(modeloProdutos,
+                                                ui->CBox_FiltroCategoria->idCategoria()));
     ui->Tview_Produtos->setModel(modeloProdutos);
+    // filtro por categoria da lista de produtos (o codigo de barras lido
+    // no campo de pesquisa continua achando qualquer produto)
+    connect(ui->CBox_FiltroCategoria, &FiltroCategoriaCombo::filtroAlterado,
+            this, &venda::on_Btn_Pesquisa_clicked);
     modeloProdutos->setHeaderData(0, Qt::Horizontal, tr("ID"));
     modeloProdutos->setHeaderData(1, Qt::Horizontal, tr("Quantidade"));
     modeloProdutos->setHeaderData(2, Qt::Horizontal, tr("Descrição"));
@@ -946,7 +951,8 @@ void venda::focusInEvent(QFocusEvent *event)
 
 void venda::on_Btn_Pesquisa_clicked()
 {
-    mostrarQtdeCatalogo(prodServ.pesquisar(ui->Ledit_Pesquisa->text(), modeloProdutos));
+    mostrarQtdeCatalogo(prodServ.pesquisar(ui->Ledit_Pesquisa->text(), modeloProdutos,
+                                           ui->CBox_FiltroCategoria->idCategoria()));
     if (!modeloProdutos)
         QMessageBox::warning(this, "Erro", "Erro ao realizar a pesquisa.");
 }

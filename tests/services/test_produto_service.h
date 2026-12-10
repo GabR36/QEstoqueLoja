@@ -28,6 +28,7 @@ private slots:
     void inserir_produto_precoforn_vazio();
     void categoria_inserir_alterar_listar();
     void relatorio_categorias_periodo();
+    void filtro_categoria_listar_pesquisar();
 };
 
 #endif // TEST_PRODUTO_SERVICE_H

@@ -653,3 +653,43 @@ void TestProdutoService::relatorio_categorias_periodo()
     q.exec("DELETE FROM produtos_vendidos WHERE id_venda IN (9001, 9002, 9003)");
     q.exec("DELETE FROM vendas2 WHERE id IN (9001, 9002, 9003)");
 }
+
+// filtro por categoria da tela principal (listagem e pesquisa)
+void TestProdutoService::filtro_categoria_listar_pesquisar()
+{
+    Produto_Service service;
+    qlonglong bebidas = 0, limpeza = 0;
+    QVERIFY(service.criarCategoria("Bebidas", &bebidas).ok);
+    QVERIFY(service.criarCategoria("Limpeza", &limpeza).ok);
+
+    auto novo = [&](const QString &cod, const QString &desc, QList<qlonglong> cats) {
+        ProdutoDTO p;
+        p.quantidade = 1; p.descricao = desc; p.preco = 10; p.codigoBarras = cod;
+        p.uCom = "UN"; p.csosn = "102"; p.pis = "1"; p.precoFornecedor = 6;
+        p.percentLucro = 40; p.nf = false; p.ncm = ""; p.cest = ""; p.aliquotaIcms = 0;
+        p.categorias = cats;
+        QVERIFY(service.inserir(p).ok);
+    };
+    novo("F1", "SUCO UVA", {bebidas});
+    novo("F2", "SUCO LARANJA", {bebidas, limpeza});
+    novo("F3", "DETERGENTE", {limpeza});
+    novo("F4", "SUCO AVULSO", {});
+
+    QSqlQueryModel model;
+    QCOMPARE(service.listarProdutos(&model), 4);
+    QCOMPARE(service.listarProdutos(&model, bebidas), 2);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(service.listarProdutos(&model, limpeza), 2);
+    QCOMPARE(service.listarProdutos(&model, Produto_Repository::FiltroSemCategoria), 1);
+    QCOMPARE(model.data(model.index(0, 2)).toString(), QString("SUCO AVULSO"));
+
+    // pesquisa + filtro (uma palavra e varias palavras)
+    QCOMPARE(service.pesquisar("SUCO", &model), 3);
+    QCOMPARE(service.pesquisar("SUCO", &model, bebidas), 2);
+    QCOMPARE(service.pesquisar("SUCO", &model, limpeza), 1);
+    QCOMPARE(service.pesquisar("SUCO", &model, Produto_Repository::FiltroSemCategoria), 1);
+    QCOMPARE(service.pesquisar("SUCO UVA", &model, bebidas), 1);
+    QCOMPARE(service.pesquisar("SUCO UVA", &model, limpeza), 0);
+    // texto vazio cai na listagem, ainda filtrada
+    QCOMPARE(service.pesquisar("", &model, limpeza), 2);
+}

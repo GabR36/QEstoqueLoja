@@ -132,9 +132,9 @@ Produto_Service::Resultado Produto_Service::deletar(const QString &id){
 
 }
 
-int Produto_Service::listarProdutos(QSqlQueryModel *model)
+int Produto_Service::listarProdutos(QSqlQueryModel *model, qlonglong idCategoria)
 {
-    return repo.listarProdutos(model);
+    return repo.listarProdutos(model, idCategoria);
 }
 
 QSqlQueryModel* Produto_Service::getProdutoPeloCodigo(const QString &codigoBarras){
@@ -173,17 +173,17 @@ QString Produto_Service::normalizeText(const QString &text) {
 
 }
 
-int Produto_Service::pesquisar(const QString &texto, QSqlQueryModel* model)
+int Produto_Service::pesquisar(const QString &texto, QSqlQueryModel* model, qlonglong idCategoria)
 {
     QString normalizado = normalizeText(texto);
 
     if (normalizado.trimmed().isEmpty()) {
-        return repo.listarProdutos(model); // fallback padrão
+        return repo.listarProdutos(model, idCategoria); // fallback padrão
     }
 
     QStringList palavras = normalizado.split(" ", Qt::SkipEmptyParts);
 
-    return repo.pesquisar(palavras, normalizado, model);
+    return repo.pesquisar(palavras, normalizado, model, idCategoria);
 }
 
 Produto_Service::Resultado Produto_Service::alterarVerificarCodigoBarras(const ProdutoDTO &p,

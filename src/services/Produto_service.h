@@ -46,11 +46,12 @@ public:
   static double round2(double v);
   static float round2f(float v);
   // retornam o total de produtos encontrados (sem o LIMIT da tabela), -1 em erro
-  int listarProdutos(QSqlQueryModel *model);
+  // idCategoria: 0 = todas, Produto_Repository::FiltroSemCategoria = sem categoria
+  int listarProdutos(QSqlQueryModel *model, qlonglong idCategoria = 0);
   QSqlQueryModel *getProdutoPeloCodigo(const QString &codigoBarras);
   Resultado deletar(const QString &id);
   static QString normalizeText(const QString &text);
-  int pesquisar(const QString &texto, QSqlQueryModel *model);
+  int pesquisar(const QString &texto, QSqlQueryModel *model, qlonglong idCategoria = 0);
   QSqlDatabase db;
   QLocale portugues;
   IbptUtil ibpt;

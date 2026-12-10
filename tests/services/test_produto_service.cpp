@@ -1,6 +1,7 @@
 #include <QtTest>
 #include "test_produto_service.h"
 #include "services/Produto_service.h"
+#include "services/relatorios_service.h"
 #include "../db/test_db_factory.h"
 #include <QLocale>
 #include <QSqlQuery>
@@ -573,4 +574,82 @@ void TestProdutoService::categoria_inserir_alterar_listar()
     QVERIFY(service.definirCategoriasProduto(idProduto, {idBebidas}).ok);
     QVERIFY(service.deletar(QString::number(idProduto)).ok);
     QCOMPARE(service.contarProdutosNaCategoria(idBebidas), 0);
+}
+
+// relatorio de categorias: mais/menos vendidas e mais/menos lucrativas
+void TestProdutoService::relatorio_categorias_periodo()
+{
+    Produto_Service service;
+    qlonglong bebidas = 0, limpeza = 0, vazia = 0;
+    QVERIFY(service.criarCategoria("Bebidas", &bebidas).ok);
+    QVERIFY(service.criarCategoria("Limpeza", &limpeza).ok);
+    QVERIFY(service.criarCategoria("Vazia", &vazia).ok);
+
+    auto novoProduto = [&](const QString &cod, QList<qlonglong> cats) {
+        ProdutoDTO p;
+        p.quantidade = 100; p.descricao = "PROD " + cod; p.preco = 10;
+        p.codigoBarras = cod; p.uCom = "UN"; p.csosn = "102"; p.pis = "1";
+        p.precoFornecedor = 6; p.percentLucro = 40;
+        p.nf = false; p.ncm = ""; p.cest = ""; p.aliquotaIcms = 0;
+        p.categorias = cats;
+        qlonglong id = 0;
+        auto r = service.inserir(p, &id);
+        if (!r.ok) qDebug() << "inserir falhou:" << r.msg;
+        return id;
+    };
+    // refri esta em BEBIDAS e LIMPEZA (conta nas duas)
+    qlonglong refri  = novoProduto("REL1", {bebidas, limpeza});
+    qlonglong agua   = novoProduto("REL2", {bebidas});
+    qlonglong avulso = novoProduto("REL3", {});
+    QVERIFY(refri > 0 && agua > 0 && avulso > 0);
+
+    if(!DatabaseConnection_service::open()){
+        qDebug() << "banco nao aberto teste relatorio categorias";
+    }
+    QSqlQuery q(db);
+    // venda 1 (no periodo): 5 refri a 10 + 1 agua a 10, lucro 12 -> rateio 10 / 2
+    QVERIFY(q.exec("INSERT INTO vendas2 (id, cliente, data_hora, total, lucro) "
+                   "VALUES (9001, 'T', '2026-03-10 10:00:00', 60, 12)"));
+    QVERIFY(q.exec(QString("INSERT INTO produtos_vendidos (id_produto, id_venda, quantidade, preco_vendido) "
+                           "VALUES (%1, 9001, 5, 10)").arg(refri)));
+    QVERIFY(q.exec(QString("INSERT INTO produtos_vendidos (id_produto, id_venda, quantidade, preco_vendido) "
+                           "VALUES (%1, 9001, 1, 10)").arg(agua)));
+    // venda 2 (no periodo): 2 avulso, lucro -4 (prejuizo)
+    QVERIFY(q.exec("INSERT INTO vendas2 (id, cliente, data_hora, total, lucro) "
+                   "VALUES (9002, 'T', '2026-03-11 10:00:00', 20, -4)"));
+    QVERIFY(q.exec(QString("INSERT INTO produtos_vendidos (id_produto, id_venda, quantidade, preco_vendido) "
+                           "VALUES (%1, 9002, 2, 10)").arg(avulso)));
+    // venda 3 (fora do periodo): nao conta
+    QVERIFY(q.exec("INSERT INTO vendas2 (id, cliente, data_hora, total, lucro) "
+                   "VALUES (9003, 'T', '2025-01-01 10:00:00', 100, 50)"));
+    QVERIFY(q.exec(QString("INSERT INTO produtos_vendidos (id_produto, id_venda, quantidade, preco_vendido) "
+                           "VALUES (%1, 9003, 10, 10)").arg(agua)));
+
+    Relatorios_service rel;
+    const QDate de(2026, 3, 1), ate(2026, 3, 31);
+    using O = Relatorios_service::OrdemCategoria;
+
+    auto mais = rel.buscarCategoriasPeriodo(de, ate, O::MaisVendidas);
+    QStringList nomes;
+    for (const auto &c : mais) nomes << c.nome;
+    QCOMPARE(nomes, (QStringList{"BEBIDAS", "LIMPEZA", "(SEM CATEGORIA)", "VAZIA"}));
+    QCOMPARE(mais[0].quantidade, 6.0);
+    QCOMPARE(mais[0].valor, 60.0);
+    QCOMPARE(mais[0].lucro, 12.0);
+    QCOMPARE(mais[1].quantidade, 5.0);
+    QCOMPARE(mais[1].lucro, 10.0);
+    QCOMPARE(mais[3].quantidade, 0.0);
+
+    auto menos = rel.buscarCategoriasPeriodo(de, ate, O::MenosVendidas);
+    QCOMPARE(menos.first().nome, QString("VAZIA"));
+
+    auto maisLucro = rel.buscarCategoriasPeriodo(de, ate, O::MaisLucrativas);
+    QCOMPARE(maisLucro.first().nome, QString("BEBIDAS"));
+
+    auto menosLucro = rel.buscarCategoriasPeriodo(de, ate, O::MenosLucrativas);
+    QCOMPARE(menosLucro.first().nome, QString("(SEM CATEGORIA)"));
+    QCOMPARE(menosLucro.first().lucro, -4.0);
+
+    q.exec("DELETE FROM produtos_vendidos WHERE id_venda IN (9001, 9002, 9003)");
+    q.exec("DELETE FROM vendas2 WHERE id IN (9001, 9002, 9003)");
 }

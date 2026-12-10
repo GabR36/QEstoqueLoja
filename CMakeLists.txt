@@ -109,6 +109,7 @@ set(QESTOQUE_SOURCES
     src/services/schemamigration_service.cpp
     src/services/escposprinter_service.cpp
     src/services/financeiro_service.cpp
+    src/services/relatorios_service.cpp
     src/services/recebimentocliente_service.cpp
 
 

@@ -27,6 +27,7 @@ private slots:
     void atualizar_sem_ncm_nao_quebra();
     void inserir_produto_precoforn_vazio();
     void categoria_inserir_alterar_listar();
+    void relatorio_categorias_periodo();
 };
 
 #endif // TEST_PRODUTO_SERVICE_H

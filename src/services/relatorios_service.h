@@ -27,6 +27,12 @@ public:
     QList<QStringList>               buscarInventario(const QDate &inicio, const QDate &fim, bool somenteNf);
     QList<QStringList>               buscarClientesInadimplentes();
 
+    enum class OrdemCategoria { MaisVendidas, MenosVendidas, MaisLucrativas, MenosLucrativas };
+    // todas as categorias (inclusive sem venda) mais "(SEM CATEGORIA)" se
+    // houver venda de produto sem categoria, ordenadas pelo criterio
+    QList<CategoriaVendasDTO>        buscarCategoriasPeriodo(const QDate &inicio, const QDate &fim,
+                                                             OrdemCategoria ordem);
+
 private:
     Relatorios_repository relatoriosRepo;
     Financeiro_service financeiroServ;

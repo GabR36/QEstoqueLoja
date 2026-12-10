@@ -30,16 +30,20 @@ InfoJanelaProd::InfoJanelaProd(QWidget *parent, QString id)
     ui->CBox_AltUCom->setEnabled(false);
     ui->Check_AltNf->setEnabled(false);
     ui->Btn_GerarCod->setVisible(false);
+    ui->AltCategorias->setSomenteLeitura(true);
 
     // Botão: só Fechar
     ui->Btn_AltAceitar->button(QDialogButtonBox::Ok)->setVisible(false);
     ui->Btn_AltAceitar->button(QDialogButtonBox::Cancel)->setText("Fechar");
 
-    // Campo local — inserido na aba Principal acima do groupBox Preços
-    ui->groupBox->move(ui->groupBox->x(), ui->groupBox->y() + 32);
+    // Campo local — inserido na aba Principal, abaixo da linha de categorias
+    // e acima do groupBox Preços
+    const int yLocal = ui->AltCategorias->geometry().bottom() + 8;
+    ui->groupBox->move(ui->groupBox->x(), yLocal + 32);
+    resize(width(), height() + 32);
 
     QWidget *localWidget = new QWidget(ui->tab_1);
-    localWidget->setGeometry(10, 148, 311, 24);
+    localWidget->setGeometry(10, yLocal, ui->AltCategorias->width(), 24);
     QHBoxLayout *localLayout = new QHBoxLayout(localWidget);
     localLayout->setContentsMargins(0, 0, 0, 0);
 

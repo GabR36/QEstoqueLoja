@@ -5,6 +5,7 @@
 #include <QSqlQueryModel>
 #include <QVariantMap>
 #include "../dto/Produto_dto.h"
+#include "../dto/Categoria_dto.h"
 
 class Produto_Repository : public QObject
 {
@@ -13,11 +14,20 @@ public:
     explicit Produto_Repository(QObject *parent = nullptr);
 
     bool codigoBarrasExiste(const QString &codigo);
-    bool inserir(const ProdutoDTO &p, QString &erroSQL);
+    bool inserir(const ProdutoDTO &p, QString &erroSQL, qlonglong *novoId = nullptr);
     QSqlQueryModel *getProdutoPeloCodigo(const QString &codigoBarras);
     bool deletar(const QString &id, QString &erroSQL);
     bool alterar(const ProdutoDTO &p, const QString &id, QString &erro);
     QStringList listarLocais();
+    // categorias
+    QList<CategoriaDTO> listarCategorias();
+    qlonglong idCategoriaPeloNome(const QString &nome);
+    bool inserirCategoria(const QString &nome, qlonglong &novoId, QString &erroSQL);
+    bool deletarCategoria(qlonglong id, QString &erroSQL);
+    int contarProdutosNaCategoria(qlonglong id);
+    QList<qlonglong> categoriasDoProduto(qlonglong idProduto);
+    bool definirCategoriasProduto(qlonglong idProduto, const QList<qlonglong> &idsCategorias,
+                                  QString &erroSQL);
     bool atualizarLocal(int id, const QString &local, QString &erroSQL);
     bool updateAumentarQuantidadeProduto(qlonglong idprod, double quantia);
     ProdutoDTO getProduto(qlonglong id);

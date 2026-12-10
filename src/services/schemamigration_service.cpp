@@ -1820,6 +1820,23 @@ SchemaMigration_service::Resultado SchemaMigration_service::update() {
                 break;
             }
 
+            // categorias de produto: poucas categorias, cada produto pode ter varias
+            const QString pkCategoria = postgres ? "id SERIAL PRIMARY KEY"
+                                                 : "id INTEGER PRIMARY KEY AUTOINCREMENT";
+            ok = query.exec("CREATE TABLE IF NOT EXISTS categorias (" + pkCategoria + ", "
+                            "nome TEXT NOT NULL UNIQUE)")
+                 && query.exec("CREATE TABLE IF NOT EXISTS produto_categorias ("
+                               "id_produto INTEGER NOT NULL, "
+                               "id_categoria INTEGER NOT NULL, "
+                               "PRIMARY KEY (id_produto, id_categoria))")
+                 && query.exec("CREATE INDEX IF NOT EXISTS idx_produto_categorias_categoria "
+                               "ON produto_categorias (id_categoria)");
+            if (!ok) {
+                qDebug() << "Erro migracao 15 (categorias):" << query.lastError().text();
+                db.rollback();
+                break;
+            }
+
             if (!setSchemaVersion(15)) {
                 qDebug() << "Erro ao atualizar user_version para 15:" << query.lastError().text();
                 db.rollback();

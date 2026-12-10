@@ -421,6 +421,8 @@ void TestProdutoService::cleanup()
     }
     QSqlQuery q(db);
     q.exec("DELETE FROM produtos");
+    q.exec("DELETE FROM produto_categorias");
+    q.exec("DELETE FROM categorias");
 }
 
 // confirma que esta atualizando campo de produto existente em mergeprodutos
@@ -506,4 +508,69 @@ void TestProdutoService::atualizar_sem_ncm_nao_quebra()
 
     auto r = service.atualizarCamposMap(id, campos, false);
     QVERIFY(r.ok);
+}
+
+void TestProdutoService::categoria_inserir_alterar_listar()
+{
+    Produto_Service service;
+
+    // criar categorias (nome repetido, mesmo com maiusculas, e recusado)
+    qlonglong idBebidas = 0, idLimpeza = 0, idPromo = 0;
+    QVERIFY(service.criarCategoria("  Bebidas  ", &idBebidas).ok);
+    QVERIFY(service.criarCategoria("Limpeza", &idLimpeza).ok);
+    QVERIFY(service.criarCategoria("Promoção", &idPromo).ok);
+    QVERIFY(idBebidas > 0 && idLimpeza > 0 && idPromo > 0);
+    QCOMPARE(service.criarCategoria("bébidas").erro, ProdutoErro::CategoriaExistente);
+    QCOMPARE(service.criarCategoria("   ").erro, ProdutoErro::CampoVazio);
+
+    QStringList nomes;
+    for (const CategoriaDTO &c : service.listarCategorias()) nomes << c.nome;
+    QVERIFY(nomes.contains("BEBIDAS"));
+    QVERIFY(nomes.contains("LIMPEZA"));
+
+    // produto com duas categorias
+    ProdutoDTO p;
+    p.quantidade = 1;
+    p.descricao = "Produto Categoria";
+    p.preco = 10;
+    p.codigoBarras = "CAT001";
+    p.nf = false;
+    p.uCom = "UN";
+    p.precoFornecedor = 5;
+    p.percentLucro = 10;
+    p.ncm = "";
+    p.cest = "";
+    p.aliquotaIcms = 0;
+    p.csosn = "102";
+    p.pis = "1";
+    p.categorias = {idBebidas, idPromo};
+
+    qlonglong idProduto = 0;
+    QVERIFY(service.inserir(p, &idProduto).ok);
+    QVERIFY(idProduto > 0);
+
+    QList<qlonglong> cats = service.getProduto(idProduto).categorias;
+    std::sort(cats.begin(), cats.end());
+    QList<qlonglong> esperado = {idBebidas, idPromo};
+    std::sort(esperado.begin(), esperado.end());
+    QCOMPARE(cats, esperado);
+    QCOMPARE(service.getProdutoPeloCodBarras("CAT001").categorias.size(), 2);
+
+    // a pesquisa simples encontra pela categoria
+    QSqlQueryModel model;
+    QVERIFY(service.pesquisar("Promoção", &model) >= 1);
+
+    // trocar as categorias
+    QVERIFY(service.definirCategoriasProduto(idProduto, {idLimpeza, idLimpeza}).ok);
+    QCOMPARE(service.categoriasDoProduto(idProduto), QList<qlonglong>{idLimpeza});
+    QCOMPARE(service.contarProdutosNaCategoria(idLimpeza), 1);
+
+    // excluir categoria remove a ligacao com o produto
+    QVERIFY(service.deletarCategoria(idLimpeza).ok);
+    QVERIFY(service.categoriasDoProduto(idProduto).isEmpty());
+
+    // excluir produto remove as ligacoes
+    QVERIFY(service.definirCategoriasProduto(idProduto, {idBebidas}).ok);
+    QVERIFY(service.deletar(QString::number(idProduto)).ok);
+    QCOMPARE(service.contarProdutosNaCategoria(idBebidas), 0);
 }

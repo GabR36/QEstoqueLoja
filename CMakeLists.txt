@@ -265,6 +265,8 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/sobre.h src/sobre.cpp src/sobre.ui
         src/monitorfiscal.h src/monitorfiscal.cpp src/monitorfiscal.ui
         src/subclass/menuitem.h src/subclass/menuitem.cpp
+        src/subclass/categoriasselector.h src/subclass/categoriasselector.cpp
+        src/dto/Categoria_dto.h
         src/delegateambiente.h src/delegateambiente.cpp
         src/delegatestatuscontingencia.h src/delegatestatuscontingencia.cpp
         Imagens/recursosImg.qrc

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>424</width>
-    <height>452</height>
+    <height>467</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -88,7 +88,7 @@ QGroupBox {
       <string notr="true"/>
      </property>
      <property name="currentIndex">
-      <number>1</number>
+      <number>0</number>
      </property>
      <widget class="QWidget" name="tab">
       <attribute name="title">
@@ -186,11 +186,21 @@ Estoque:</string>
         </item>
        </layout>
       </widget>
+      <widget class="CategoriasSelector" name="Categorias" native="true">
+       <property name="geometry">
+        <rect>
+         <x>20</x>
+         <y>160</y>
+         <width>361</width>
+         <height>26</height>
+        </rect>
+       </property>
+      </widget>
       <widget class="QGroupBox" name="groupBox">
        <property name="geometry">
         <rect>
          <x>20</x>
-         <y>180</y>
+         <y>195</y>
          <width>261</width>
          <height>151</height>
         </rect>
@@ -461,6 +471,12 @@ PIS/COFINS:</string>
    <class>CustomLineEdit</class>
    <extends>QLineEdit</extends>
    <header>customlineedit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>CategoriasSelector</class>
+   <extends>QWidget</extends>
+   <header>categoriasselector.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <tabstops>

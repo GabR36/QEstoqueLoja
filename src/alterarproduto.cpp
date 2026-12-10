@@ -74,6 +74,7 @@ void AlterarProduto::TrazerInfo(const ProdutoDTO &produto)
     ui->Ledit_AltAliquota->setText(portugues.toString(produto.aliquotaIcms, 'f', 2));
     ui->Ledit_AltCSOSN->setText(produto.csosn);
     ui->Ledit_AltPIS->setText(produto.pis);
+    ui->AltCategorias->setSelecionadas(produtoService->categoriasDoProduto(produto.id));
     ui->Lbl_AltNCMDesc->setText(util->get_Descricao_NCM(produto.ncm));
 }
 
@@ -100,6 +101,13 @@ void AlterarProduto::TrazerInfo(const ProdutoDTO &produto)
 
      if (!res.ok) {
          QMessageBox::warning(this, "Erro", res.msg);
+         return;
+     }
+
+     auto resCat = produtoService->definirCategoriasProduto(idAlt.toLongLong(),
+                                                            ui->AltCategorias->selecionadas());
+     if (!resCat.ok) {
+         QMessageBox::warning(this, "Erro", resCat.msg);
          return;
      }
 

@@ -2,9 +2,10 @@
 #define PRODUTO_DTO_H
 
 #include <QString>
+#include <QList>
 
 struct ProdutoDTO {
-    qlonglong id;
+    qlonglong id = 0;
     double quantidade;
     QString descricao;
     double preco;
@@ -19,6 +20,8 @@ struct ProdutoDTO {
     QString csosn;
     QString pis;
     QString local;
+    // ids das categorias (tabela produto_categorias)
+    QList<qlonglong> categorias;
     QString adicionadoEm;
     QString atualizadoEm;
 };

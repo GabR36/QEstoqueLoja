@@ -34,7 +34,7 @@ bool Produto_Repository::codigoBarrasExiste(const QString &codigo)
     return query.value(0).toInt() > 0;
 }
 
-bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL)
+bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL, qlonglong *novoId)
 {
     if(!DatabaseConnection_service::open()){
         qDebug() << "db nao aberto ao salvar resumo nota";
@@ -51,6 +51,7 @@ bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL)
         "(:quantidade, :descricao, :preco, :codigo_barras, :nf, :un_comercial, "
         ":preco_fornecedor, :porcent_lucro, :ncm, :cest, :aliquota_imposto, :csosn, :pis, "
         ":adicionadoem, :atualizadoem)"
+        + QString(DatabaseConnection_service::isPostgres() ? " RETURNING id" : "")
         );
 
     query.bindValue(":quantidade", p.quantidade);
@@ -75,6 +76,13 @@ bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL)
         qDebug() << "[SQL ERROR]" << erroSQL;
         qDebug() << "[SQL QUERY]" << query.lastQuery();
         return false;
+    }
+    if (novoId) {
+        // no PostgreSQL o lastInsertId() do Qt nao traz o id do SERIAL
+        if (DatabaseConnection_service::isPostgres())
+            *novoId = query.next() ? query.value(0).toLongLong() : 0;
+        else
+            *novoId = query.lastInsertId().toLongLong();
     }
     return true;
 }
@@ -126,6 +134,13 @@ bool Produto_Repository::deletar(const QString &id, QString &erroSQL)
     }
 
     QSqlQuery query(db);
+    query.prepare("DELETE FROM produto_categorias WHERE id_produto = :id");
+    query.bindValue(":id", id);
+    if (!query.exec()) {
+        erroSQL = query.lastError().text();
+        return false;
+    }
+
     query.prepare("DELETE FROM produtos WHERE id = :id");
     query.bindValue(":id", id);
 
@@ -163,7 +178,10 @@ int Produto_Repository::pesquisar(const QStringList &palavras,
         }
         where = conditions.join(" AND ");
     } else {
-        where = "descricao LIKE :busca OR codigo_barras LIKE :busca";
+        where = "descricao LIKE :busca OR codigo_barras LIKE :busca "
+                "OR id IN (SELECT pc.id_produto FROM produto_categorias pc "
+                "JOIN categorias c ON c.id = pc.id_categoria "
+                "WHERE UPPER(c.nome) LIKE UPPER(:busca))";
     }
 
     auto bindFiltro = [&](QSqlQuery &q) {
@@ -274,6 +292,152 @@ QStringList Produto_Repository::listarLocais()
     return sugestoes;
 }
 
+QList<CategoriaDTO> Produto_Repository::listarCategorias()
+{
+    QList<CategoriaDTO> categorias;
+    if(!DatabaseConnection_service::open()){
+        qDebug() << "db nao aberto ao listarCategorias";
+        return categorias;
+    }
+
+    QSqlQuery query(db);
+    if (query.exec("SELECT id, nome FROM categorias ORDER BY nome")) {
+        while (query.next()) {
+            categorias.append({query.value(0).toLongLong(), query.value(1).toString()});
+        }
+    } else {
+        qDebug() << "Erro SQL listarCategorias:" << query.lastError().text();
+    }
+    return categorias;
+}
+
+qlonglong Produto_Repository::idCategoriaPeloNome(const QString &nome)
+{
+    if(!DatabaseConnection_service::open()){
+        return 0;
+    }
+    QSqlQuery query(db);
+    query.prepare("SELECT id FROM categorias WHERE UPPER(nome) = UPPER(:nome)");
+    query.bindValue(":nome", nome);
+    if (query.exec() && query.next())
+        return query.value(0).toLongLong();
+    return 0;
+}
+
+bool Produto_Repository::inserirCategoria(const QString &nome, qlonglong &novoId, QString &erroSQL)
+{
+    if(!DatabaseConnection_service::open()){
+        erroSQL = "Banco de dados não aberto.";
+        return false;
+    }
+    const bool postgres = DatabaseConnection_service::isPostgres();
+    QSqlQuery query(db);
+    query.prepare(QString("INSERT INTO categorias (nome) VALUES (:nome)")
+                  + (postgres ? " RETURNING id" : ""));
+    query.bindValue(":nome", nome);
+    if (!query.exec()) {
+        erroSQL = query.lastError().text();
+        return false;
+    }
+    novoId = postgres ? (query.next() ? query.value(0).toLongLong() : 0)
+                      : query.lastInsertId().toLongLong();
+    return true;
+}
+
+bool Produto_Repository::deletarCategoria(qlonglong id, QString &erroSQL)
+{
+    if(!DatabaseConnection_service::open()){
+        erroSQL = "Banco de dados não aberto.";
+        return false;
+    }
+    if (!db.transaction()) {
+        erroSQL = db.lastError().text();
+        return false;
+    }
+    QSqlQuery query(db);
+    query.prepare("DELETE FROM produto_categorias WHERE id_categoria = :id");
+    query.bindValue(":id", id);
+    bool ok = query.exec();
+    if (ok) {
+        query.prepare("DELETE FROM categorias WHERE id = :id");
+        query.bindValue(":id", id);
+        ok = query.exec();
+    }
+    if (!ok) {
+        erroSQL = query.lastError().text();
+        db.rollback();
+        return false;
+    }
+    return db.commit();
+}
+
+int Produto_Repository::contarProdutosNaCategoria(qlonglong id)
+{
+    if(!DatabaseConnection_service::open()){
+        return -1;
+    }
+    QSqlQuery query(db);
+    query.prepare("SELECT COUNT(*) FROM produto_categorias WHERE id_categoria = :id");
+    query.bindValue(":id", id);
+    if (query.exec() && query.next())
+        return query.value(0).toInt();
+    return -1;
+}
+
+QList<qlonglong> Produto_Repository::categoriasDoProduto(qlonglong idProduto)
+{
+    QList<qlonglong> ids;
+    if(!DatabaseConnection_service::open()){
+        return ids;
+    }
+    QSqlQuery query(db);
+    query.prepare("SELECT id_categoria FROM produto_categorias WHERE id_produto = :id");
+    query.bindValue(":id", idProduto);
+    if (query.exec()) {
+        while (query.next())
+            ids.append(query.value(0).toLongLong());
+    } else {
+        qDebug() << "Erro SQL categoriasDoProduto:" << query.lastError().text();
+    }
+    return ids;
+}
+
+bool Produto_Repository::definirCategoriasProduto(qlonglong idProduto,
+                                                  const QList<qlonglong> &idsCategorias,
+                                                  QString &erroSQL)
+{
+    if(!DatabaseConnection_service::open()){
+        erroSQL = "Banco de dados não aberto.";
+        return false;
+    }
+    if (!db.transaction()) {
+        erroSQL = db.lastError().text();
+        return false;
+    }
+    QSqlQuery query(db);
+    query.prepare("DELETE FROM produto_categorias WHERE id_produto = :id");
+    query.bindValue(":id", idProduto);
+    bool ok = query.exec();
+
+    QList<qlonglong> unicos;
+    for (qlonglong idCat : idsCategorias)
+        if (!unicos.contains(idCat)) unicos.append(idCat);
+
+    for (int i = 0; ok && i < unicos.size(); ++i) {
+        query.prepare("INSERT INTO produto_categorias (id_produto, id_categoria) "
+                      "VALUES (:prod, :cat)");
+        query.bindValue(":prod", idProduto);
+        query.bindValue(":cat", unicos[i]);
+        ok = query.exec();
+    }
+    if (!ok) {
+        erroSQL = query.lastError().text();
+        db.rollback();
+        return false;
+    }
+    return db.commit();
+}
+
 bool Produto_Repository::atualizarLocal(int id, const QString &local, QString &erroSQL)
 {
     if(!DatabaseConnection_service::open()){
@@ -351,8 +515,9 @@ ProdutoDTO Produto_Repository::getProduto(qlonglong id){
         prod.local = query.value("local").toString();
         prod.adicionadoEm = query.value("adicionado_em").toString();
         prod.atualizadoEm = query.value("atualizado_em").toString();
-
+        prod.id = id;
     }
+    prod.categorias = categoriasDoProduto(id);
     return prod;
 }
 
@@ -391,6 +556,8 @@ ProdutoDTO Produto_Repository::getProdutoPeloCodBarras(const QString &codigo){
         prod.atualizadoEm = query.value("atualizado_em").toString();
 
     }
+    if (prod.id > 0)
+        prod.categorias = categoriasDoProduto(prod.id);
 
     return prod;
 }

@@ -25,7 +25,7 @@
 #include "services/contingencia_service.h"
 
 
-#define VERSAO_QE "2.11.0"
+#define VERSAO_QE "2.12.0"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }

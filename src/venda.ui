@@ -427,7 +427,7 @@ QLabel {
          <item>
           <widget class="QLabel" name="label_7">
            <property name="text">
-            <string>Qtde:</string>
+            <string>Produtos:</string>
            </property>
           </widget>
          </item>

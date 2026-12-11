@@ -146,52 +146,84 @@ QSqlDatabase TestDbFactory::createPostgres()
     return db;
 }
 
-void TestDbFactory::removerBDAtual(){
+
+void TestDbFactory::removerBDAtual()
+{
     if (QSqlDatabase::contains(currentConnectionName)) {
         QSqlDatabase db = QSqlDatabase::database(currentConnectionName);
+
         if (db.isOpen()) {
             db.close();
         }
+
+        db = QSqlDatabase();
+
         QSqlDatabase::removeDatabase(currentConnectionName);
+
         qDebug() << "Conexão removida:" << currentConnectionName;
     }
 
     if (!currentDatabaseName.isEmpty()) {
+
         QString adminConnName = "postgres_admin_drop";
 
-        QSqlDatabase admin = QSqlDatabase::addDatabase("QPSQL", adminConnName);
-        admin.setHostName("192.168.18.150");
-        admin.setPort(5432);
-        admin.setDatabaseName("qestoque-teste");
-        admin.setUserName("qestoque-user");
-        admin.setPassword("1234");
+        QString host = qEnvironmentVariable("TEST_DB_HOST", "localhost");
+        int port = qEnvironmentVariableIntValue("TEST_DB_PORT");
+        if (port <= 0) port = 5432;
+
+        QString database = qEnvironmentVariable("TEST_DB_NAME", "postgres");
+        QString user = qEnvironmentVariable("TEST_DB_USER", "postgres");
+        QString password = qEnvironmentVariable("TEST_DB_PASSWORD");
+
+        QSqlDatabase admin =
+            QSqlDatabase::addDatabase("QPSQL", adminConnName);
+
+        admin.setHostName(host);
+        admin.setPort(port);
+        admin.setDatabaseName(database);
+        admin.setUserName(user);
+        admin.setPassword(password);
 
         if (!admin.open()) {
-            qWarning() << "Erro ao conectar para dropar banco:" << admin.lastError().text();
+            qWarning() << "Erro ao conectar para dropar banco:"
+                       << admin.lastError().text();
             return;
         }
 
         QSqlQuery terminate(admin);
-        QString terminateQuery = QString(
-                                     "SELECT pg_terminate_backend(pg_stat_activity.pid) "
-                                     "FROM pg_stat_activity "
-                                     "WHERE pg_stat_activity.datname = '%1' "
-                                     "AND pid <> pg_backend_pid()"
-                                     ).arg(currentDatabaseName);
 
-        if (!terminate.exec(terminateQuery)) {
-            qWarning() << "Erro ao terminar conexões:" << terminate.lastError().text();
+        terminate.prepare(
+            "SELECT pg_terminate_backend(pid) "
+            "FROM pg_stat_activity "
+            "WHERE datname = :dbname "
+            "AND pid <> pg_backend_pid()"
+            );
+
+        terminate.bindValue(":dbname", currentDatabaseName);
+
+        if (!terminate.exec()) {
+            qWarning() << "Erro ao terminar conexões:"
+                       << terminate.lastError().text();
         }
 
-        // Droppa o banco
         QSqlQuery drop(admin);
-        if (!drop.exec(QString("DROP DATABASE IF EXISTS %1").arg(currentDatabaseName))) {
-            qWarning() << "Erro ao dropar banco" << currentDatabaseName << ":" << drop.lastError().text();
+
+        QString dropQuery =
+            QString("DROP DATABASE IF EXISTS \"%1\"")
+                .arg(currentDatabaseName);
+
+        if (!drop.exec(dropQuery)) {
+            qWarning() << "Erro ao dropar banco"
+                       << currentDatabaseName
+                       << ":" << drop.lastError().text();
         } else {
-            qDebug() << "Banco PostgreSQL removido:" << currentDatabaseName;
+            qDebug() << "Banco PostgreSQL removido:"
+                     << currentDatabaseName;
         }
 
         admin.close();
+        admin = QSqlDatabase();
+
         QSqlDatabase::removeDatabase(adminConnName);
 
         currentDatabaseName = "";
@@ -199,3 +231,4 @@ void TestDbFactory::removerBDAtual(){
 
     currentConnectionName = "";
 }
+

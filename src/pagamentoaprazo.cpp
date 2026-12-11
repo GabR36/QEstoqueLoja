@@ -1,5 +1,7 @@
 #include "pagamentoaprazo.h"
 #include "vendas.h"
+#include "services/entradasvendas_service.h"
+#include "services/recebimentocliente_service.h"
 
 pagamentoAPrazo::pagamentoAPrazo(QString id_venda, QString total, QString cliente, QString data, QWidget *parent)
     : pagamento(total, cliente, data, parent)
@@ -26,12 +28,6 @@ void pagamentoAPrazo::terminarPagamento()
 {
     QDateTime dataIngles = portugues.toDateTime(dataGlobal, "yyyy-MM-dd hh:mm:ss");
     // inserir a venda
-
-    // adicionar ao banco de dados
-    if(!db.open()){
-        qDebug() << "erro ao abrir banco de dados. botao aceitar venda.";
-    }
-    QSqlQuery query;
 
     QString troco = ui->Lbl_Troco->text();
     QString recebido = ui->Ledit_Recebido->text();
@@ -100,25 +96,25 @@ void pagamentoAPrazo::terminarPagamento()
         return;
     }
 
-    query.prepare("INSERT INTO entradas_vendas (id_venda, total, data_hora, forma_pagamento, valor_recebido, troco, taxa, valor_final, desconto) VALUES (:valor1, :valor2, :valor3, :valor4, :valor5, :valor6, :valor7, :valor8, :valor9)");
-    query.bindValue(":valor1", idVenda);
-    // precisa converter para notacao usa para inserir no banco de dados
-    query.bindValue(":valor2", QString::number(portugues.toFloat(totalGlobal)));
-    // inserir a data do dateedit
-    query.bindValue(":valor3", dataIngles.toString("yyyy-MM-dd hh:mm:ss"));
-    //
-    query.bindValue(":valor4", forma_pagamento);
-    // precisa converter para notacao usa para inserir no banco de dados
-    query.bindValue(":valor5", QString::number(portugues.toFloat(recebido), 'f', 2));
-    query.bindValue(":valor6", QString::number(portugues.toFloat(troco), 'f', 2));
-    query.bindValue(":valor7", QString::number(portugues.toFloat(taxa), 'f', 2));
-    query.bindValue(":valor8", QString::number(portugues.toFloat(valor_final), 'f', 2));
-    query.bindValue(":valor9", QString::number(portugues.toFloat(desconto), 'f', 2));
-    if (query.exec()) {
-        qDebug() << "Inserção bem-sucedida!";
-    } else {
-        qDebug() << "Erro na inserção: ";
+    EntradaVendaDTO entrada;
+    entrada.idVenda        = idVenda.toLongLong();
+    // total = valor abatido da divida; a taxa so entra no valor_final
+    entrada.total          = portugues.toDouble(totalGlobal);
+    entrada.dataHora       = dataIngles.toString("yyyy-MM-dd hh:mm:ss");
+    entrada.formaPagamento = forma_pagamento;
+    entrada.valorRecebido  = portugues.toDouble(recebido);
+    entrada.troco          = portugues.toDouble(troco);
+    entrada.taxa           = portugues.toDouble(taxa);
+    entrada.valorFinal     = portugues.toDouble(valor_final);
+    entrada.desconto       = portugues.toDouble(desconto);
+
+    EntradasVendas_service entradaServ;
+    if (entradaServ.inserir(entrada) <= 0) {
+        QMessageBox::warning(this, "Erro", "Não foi possível registrar o pagamento.");
+        return;
     }
+    RecebimentoCliente_service().atualizarEstaPago(entrada.idVenda);
+
     // inserir os produtos da venda
 
     if(ui->CheckImprimirCNF->isChecked()){
@@ -127,7 +123,6 @@ void pagamentoAPrazo::terminarPagamento()
 
     }
 
-    db.close();
     emit pagamentoPrazoConcluido(); //sinal para atualizar tabelas
 
     // fechar as janelas

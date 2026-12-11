@@ -87,6 +87,7 @@ void InserirProduto::preencherCamposProduto(const ProdutoDTO &prod)
     int index = ui->CBox_UCom->findText(prod.uCom, Qt::MatchFixedString | Qt::MatchCaseSensitive);
     ui->CBox_UCom->setCurrentIndex(index >= 0 ? index : 0);
     ui->CBox_UCom->setCurrentText(prod.uCom);
+    ui->Categorias->setSelecionadas(prod.categorias);
 
     on_Ledit_NCM_editingFinished();
 }
@@ -136,6 +137,7 @@ void InserirProduto::on_Btn_Enviar_clicked()
     p.aliquotaIcms = portugues.toDouble(ui->Ledit_Aliquota->text());
     p.csosn = ui->Ledit_CSOSN->text();
     p.pis = ui->Ledit_PIS->text();
+    p.categorias = ui->Categorias->selecionadas();
 
     auto r = service.inserir(p);
 

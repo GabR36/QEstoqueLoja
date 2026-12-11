@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QDate>
 #include <QComboBox>
+#include <QDateEdit>
 #include "services/config_service.h"
 #include "services/relatorios_service.h"
 #include "util/graficohelper.h"
@@ -53,6 +54,14 @@ private:
     void configurarJanelaInventario();
     void configurarJanelaLucroGeral();
     void configurarJanelaInadimplentes();
+    void configurarJanelaCategorias();
+
+    // pagina "Categorias" (montada no codigo, ultima do Stacked_Vendas)
+    int idxPaginaCategorias = -1;
+    QDateEdit *DE_InicioCat = nullptr;
+    QDateEdit *DE_FimCat = nullptr;
+    QComboBox *CBox_OrdemCat = nullptr;
+    Relatorios_service::OrdemCategoria ordemCategoriaAtual() const;
 
     static Agrupamento agrupFromCombo(QComboBox *cb, bool semDia = false);
 

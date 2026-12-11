@@ -11,6 +11,15 @@
 #include "vendas.h"
 #include "mainwindow.h"
 #include "delegatehora.h"
+#include "receberpagamentocliente.h"
+#include "impressaodocumento.h"
+#include "services/recebimentocliente_service.h"
+#include "services/config_service.h"
+#include <QComboBox>
+#include <QDateEdit>
+#include <QLabel>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
 
 Clientes::Clientes(QWidget *parent)
     : QWidget(parent)
@@ -133,7 +142,7 @@ void Clientes::atualizarInfosSinal(){
     qlonglong idCliente = IDCLIENTE;
     QDateTime dataUltimoPag = entradaServ.getDataUltimoPagamentoFromCliente(idCliente);
     QString dataFormatada = portugues.toString(dataUltimoPag, "dddd, dd/MM/yyyy");
-    QString ValorTotalDevidoFormatado = portugues.toString(financeiroServ.getValorTotalDevidoFromCliente(idCliente));
+    QString ValorTotalDevidoFormatado = portugues.toString(RecebimentoCliente_service().totalDevido(idCliente), 'f', 2);
     QString valorUltimoPagFormatado = portugues.toString(entradaServ.getValorUltimoPagamentoFromCliente(idCliente));
     QString quantCompras = QString::number(vendaServ.getQuantidadeComprasCliente(idCliente));
 
@@ -172,7 +181,7 @@ void Clientes::atualizarInfos(const QItemSelection &selected, const QItemSelecti
         qlonglong idCliente = model->data(model->index(index.row(), 0)).toLongLong(); // Coluna 0 = id
         QDateTime dataUltimoPag = entradaServ.getDataUltimoPagamentoFromCliente(idCliente);
         QString dataFormatada = portugues.toString(dataUltimoPag, "dddd, dd/MM/yyyy");
-        QString ValorTotalDevidoFormatado = portugues.toString(financeiroServ.getValorTotalDevidoFromCliente(idCliente));
+        QString ValorTotalDevidoFormatado = portugues.toString(RecebimentoCliente_service().totalDevido(idCliente), 'f', 2);
         QString valorUltimoPagFormatado = portugues.toString(entradaServ.getValorUltimoPagamentoFromCliente(idCliente));
         QString quantCompras = QString::number(vendaServ.getQuantidadeComprasCliente(idCliente));
         IDCLIENTE = idCliente;
@@ -189,3 +198,85 @@ void Clientes::on_Ledit_Pesquisa_textChanged(const QString &arg1)
     cliServ.pesquisar(model, inputText);
 }
 
+bool Clientes::clienteSelecionado(qlonglong &id, QString &nome)
+{
+    const QModelIndex atual = ui->Tview_Clientes->currentIndex();
+    if (IDCLIENTE <= 0 || !atual.isValid())
+        return false;
+    id = IDCLIENTE;
+    nome = model->data(model->index(atual.row(), 1)).toString();
+    return true;
+}
+
+void Clientes::on_Btn_ReceberPagamento_clicked()
+{
+    qlonglong id;
+    QString nome;
+    if (!clienteSelecionado(id, nome)) {
+        QMessageBox::warning(this, "Erro", "Selecione um cliente na tabela para receber o pagamento!");
+        return;
+    }
+    if (RecebimentoCliente_service().totalDevido(id) <= 0) {
+        QMessageBox::information(this, "Receber Pagamento", nome + " não tem compras a prazo em aberto.");
+        return;
+    }
+    auto *dlg = new ReceberPagamentoCliente(id, nome, this);
+    dlg->setWindowModality(Qt::ApplicationModal);
+    connect(dlg, &ReceberPagamentoCliente::pagamentoRegistrado, this, &Clientes::atualizarInfosSinal);
+    dlg->show();
+}
+
+void Clientes::on_Btn_Extrato_clicked()
+{
+    qlonglong id;
+    QString nome;
+    if (!clienteSelecionado(id, nome)) {
+        QMessageBox::warning(this, "Erro", "Selecione um cliente na tabela para ver o extrato!");
+        return;
+    }
+
+    // controles criados antes do dialogo, que ja gera a previa no construtor
+    auto *cboxInicio = new QComboBox;
+    cboxInicio->addItem("Desde a última vez que a dívida zerou");
+    cboxInicio->addItem("Período");
+    cboxInicio->addItem("Tudo");
+    auto *editDe = new QDateEdit(QDate::currentDate().addMonths(-1));
+    auto *editAte = new QDateEdit(QDate::currentDate());
+    for (QDateEdit *e : {editDe, editAte}) {
+        e->setCalendarPopup(true);
+        e->setDisplayFormat("dd/MM/yyyy");
+        e->setEnabled(false);
+    }
+
+    const ConfigDTO config = Config_service().carregarTudo();
+    auto gerador = [=](bool cupom) {
+        RecebimentoCliente_service serv;
+        const int modo = cboxInicio->currentIndex();
+        const auto inicio = modo == 0 ? RecebimentoCliente_service::InicioExtrato::UltimaQuitacao
+                          : modo == 1 ? RecebimentoCliente_service::InicioExtrato::Periodo
+                                      : RecebimentoCliente_service::InicioExtrato::Tudo;
+        const auto ex = serv.extrato(id, inicio, editDe->date(), editAte->date());
+        return RecebimentoCliente_service::htmlExtrato(ex, config, cupom);
+    };
+
+    auto *dlg = new ImpressaoDocumento("Extrato - " + nome, gerador, false, this);
+    auto *linha = new QHBoxLayout;
+    linha->addWidget(new QLabel("Mostrar:"));
+    linha->addWidget(cboxInicio);
+    linha->addWidget(new QLabel("de"));
+    linha->addWidget(editDe);
+    linha->addWidget(new QLabel("até"));
+    linha->addWidget(editAte);
+    linha->addStretch();
+    dlg->areaOpcoes()->addLayout(linha);
+
+    connect(cboxInicio, &QComboBox::currentIndexChanged, dlg, [=](int i) {
+        editDe->setEnabled(i == 1);
+        editAte->setEnabled(i == 1);
+        dlg->atualizar();
+    });
+    connect(editDe, &QDateEdit::dateChanged, dlg, &ImpressaoDocumento::atualizar);
+    connect(editAte, &QDateEdit::dateChanged, dlg, &ImpressaoDocumento::atualizar);
+    dlg->setWindowModality(Qt::ApplicationModal);
+    dlg->show();
+}

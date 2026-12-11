@@ -34,6 +34,9 @@ public:
     EntradasVendas_service::Resultado deletarPorIdVenda(qlonglong idvenda);
     void listarEntradasVenda(QSqlQueryModel *model, qlonglong idvenda);
     EntradasVendas_service::Resultado deletarEntradaPorId(qlonglong id);
+    // grava o pagamento de uma venda; devolve o id ou -1
+    qlonglong inserir(const EntradaVendaDTO &entrada);
+    qlonglong getIdPagamentoCliente(qlonglong idEntrada);
 private:
     EntradasVendas_repository entradaRepo;
     QLocale locale;

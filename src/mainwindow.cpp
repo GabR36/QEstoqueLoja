@@ -15,7 +15,6 @@
 #include "vendas.h"
 #include <QDoubleValidator>
 #include "relatorios.h"
-#include "janelaorcamento.h"
 #include "venda.h"
 #include <QModelIndex>
 #include <QMenu>
@@ -91,6 +90,9 @@ MainWindow::MainWindow(QWidget *parent)
     // mostrar na tabela da aplicaçao a tabela do banco de dados.
     // header estilizado via stylesheet global
     ui->Ledit_Pesquisa->installEventFilter(this);
+    // filtro por categoria (recarrega as categorias sozinho ao abrir)
+    connect(ui->CBox_FiltroCategoria, &FiltroCategoriaCombo::filtroAlterado,
+            this, &MainWindow::on_Btn_Pesquisa_clicked);
     atualizarTableview();
     model->setHeaderData(0, Qt::Horizontal, tr("ID"));
     model->setHeaderData(1, Qt::Horizontal, tr("Quantidade"));
@@ -235,7 +237,12 @@ void MainWindow::setarIconesJanela(){
 
 void MainWindow::atualizarTableview()
 {
-    mostrarQtdeCatalogo(produtoService->listarProdutos(model));
+    mostrarQtdeCatalogo(produtoService->listarProdutos(model, filtroCategoriaAtual()));
+}
+
+qlonglong MainWindow::filtroCategoriaAtual() const
+{
+    return ui->CBox_FiltroCategoria->idCategoria();
 }
 
 // total de produtos encontrados pela listagem/pesquisa, mesmo que a tabela
@@ -289,7 +296,7 @@ void MainWindow::on_Btn_Pesquisa_clicked()
 {
     QString inputText = ui->Ledit_Pesquisa->text();
 
-    mostrarQtdeCatalogo(produtoService->pesquisar(inputText, model));
+    mostrarQtdeCatalogo(produtoService->pesquisar(inputText, model, filtroCategoriaAtual()));
 
     if (!model) {
         QMessageBox::warning(this, "Erro", "Erro ao realizar a pesquisa.");
@@ -360,9 +367,12 @@ void MainWindow::on_Btn_Relatorios_clicked()
 
 void MainWindow::on_Btn_Orcamento_clicked()
 {
-    JanelaOrcamento *janelaOrcamento = new JanelaOrcamento;
-    janelaOrcamento->setWindowModality(Qt::ApplicationModal);
-    janelaOrcamento->show();
+    // orcamentos sao feitos na tela de venda ("Salvar como Orçamento") e
+    // ficam na janela Vendas, filtro "Orçamentos"
+    Vendas *vendas = new Vendas;
+    connect(vendas, &Vendas::vendaConcluidaVendas, this, &MainWindow::atualizarTableview);
+    vendas->mostrarOrcamentos();
+    vendas->show();
 }
 
 void MainWindow::imprimirEtiqueta1(){

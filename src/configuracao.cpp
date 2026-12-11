@@ -1,3 +1,5 @@
+#include <QListWidget>
+#include <QTabBar>
 #include "configuracao.h"
 #include "ui_configuracao.h"
 #include <QFileDialog>
@@ -19,7 +21,9 @@ Configuracao::Configuracao(QWidget *parent)
     , ui(new Ui::Config)
 {
     ui->setupUi(this);
+    configurarMenuLateral();
     ui->tabWidget->setCurrentIndex(0); // começa na tab Empresa
+    ui->List_Secoes->setCurrentRow(0);
 
     ui->Btn_CertficadoAcPath->setVisible(false);
     ui->Lbl_CertificadoAcPath->setVisible(false);
@@ -429,3 +433,45 @@ void Configuracao::carregarImpressorasCBox(){
     ui->CBox_DBDriver->setCurrentText("");
 }
 
+// Abas verticais: a lista da esquerda troca a pagina do tabWidget, que fica
+// sem a barra de abas. Ordem dos icones = ordem das abas no .ui.
+void Configuracao::configurarMenuLateral()
+{
+    // icones do Breeze (KDE), em Imagens/QEstoqueLOja; mesma ordem das abas no .ui
+    const QStringList icones = {
+        "view-bank",                    // Empresa
+        "view-financial-account-cash",  // Financeiro
+        "document-edit-sign",           // Fiscal
+        "view-barcode",                 // Produto
+        "mail-mark-unread",             // E-mail
+        "im-user",                      // Contador
+        "network-server-database",      // Banco de Dados
+        "document-print",               // Dispositivo
+        "configure"                     // Geral
+    };
+
+    for (int i = 0; i < ui->tabWidget->count(); ++i) {
+        auto *item = new QListWidgetItem(ui->tabWidget->tabText(i), ui->List_Secoes);
+        if (i < icones.size())
+            item->setIcon(QIcon(":/QEstoqueLOja/" + icones.at(i) + ".svg"));
+        item->setSizeHint(QSize(0, 40));
+    }
+
+    ui->tabWidget->tabBar()->hide();
+    ui->tabWidget->setDocumentMode(true);
+
+    ui->List_Secoes->setFocusPolicy(Qt::NoFocus);
+    ui->List_Secoes->setStyleSheet(
+        "QListWidget { background-color: rgb(240,243,247); border: 1px solid rgb(205,212,222);"
+        "  border-radius: 6px; padding: 6px 4px; outline: 0; }"
+        "QListWidget::item { color: rgb(40,55,70); padding-left: 8px; border-radius: 5px;"
+        "  margin: 1px 2px; }"
+        "QListWidget::item:hover { background-color: rgb(225,234,243); }"
+        "QListWidget::item:selected { background-color: rgb(212,228,242); color: rgb(20,70,110);"
+        "  font-weight: bold; border-left: 3px solid rgb(33,105,149); }");
+
+    connect(ui->List_Secoes, &QListWidget::currentRowChanged,
+            ui->tabWidget, &QTabWidget::setCurrentIndex);
+    connect(ui->tabWidget, &QTabWidget::currentChanged,
+            ui->List_Secoes, qOverload<int>(&QListWidget::setCurrentRow));
+}

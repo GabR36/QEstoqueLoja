@@ -40,3 +40,13 @@ EntradasVendas_service::Resultado EntradasVendas_service::deletarPorIdVenda(qlon
         return{true, EntradasVendasErro::Nenhum, "Sucesso ao deletar entradas recebimentos"};
     }
 }
+
+qlonglong EntradasVendas_service::inserir(const EntradaVendaDTO &entrada)
+{
+    return entradaRepo.inserir(entrada);
+}
+
+qlonglong EntradasVendas_service::getIdPagamentoCliente(qlonglong idEntrada)
+{
+    return entradaRepo.getIdPagamentoCliente(idEntrada);
+}

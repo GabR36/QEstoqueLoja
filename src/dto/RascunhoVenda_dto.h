@@ -19,6 +19,9 @@ struct RascunhoVendaDTO {
     QString   atualizadoEm;
 
     QString   observacao;
+    int tipo = 0;        // 0 = rascunho da venda em andamento, 1 = orcamento
+    double total = 0;
+    qlonglong id = -1;
 };
 
 #endif // RASCUNHOVENDA_DTO_H

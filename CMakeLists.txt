@@ -109,6 +109,8 @@ set(QESTOQUE_SOURCES
     src/services/schemamigration_service.cpp
     src/services/escposprinter_service.cpp
     src/services/financeiro_service.cpp
+    src/services/relatorios_service.cpp
+    src/services/recebimentocliente_service.cpp
 
 
     src/repository/Produto_repository.cpp
@@ -122,6 +124,7 @@ set(QESTOQUE_SOURCES
     src/repository/produtovenda_repository.cpp
     src/repository/entradasvendas_repository.cpp
     src/repository/relatorios_repository.cpp
+    src/repository/recebimentocliente_repository.cpp
 
     src/util/datautil.cpp
     src/util/ibptutil.cpp
@@ -204,7 +207,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/venda.h src/venda.cpp src/venda.ui
         Imagens/recursosImg.qrc
         src/relatorios.h src/relatorios.cpp src/relatorios.ui
-        src/janelaorcamento.h src/janelaorcamento.cpp src/janelaorcamento.ui
         src/pagamento.h src/pagamento.cpp src/pagamento.ui
 
         src/configuracao.h src/configuracao.cpp src/configuracao.ui
@@ -228,6 +230,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/inserircliente.h src/inserircliente.cpp src/inserircliente.ui
         src/subclass/produtotableview.h src/subclass/produtotableview.cpp
         src/subclass/waitdialog.h src/subclass/waitdialog.cpp
+        src/subclass/modelovendasrascunho.h src/subclass/modelovendasrascunho.cpp
 
         src/inserirproduto.h src/inserirproduto.cpp src/inserirproduto.ui
         src/util/NfUtilidades.h
@@ -263,6 +266,9 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/sobre.h src/sobre.cpp src/sobre.ui
         src/monitorfiscal.h src/monitorfiscal.cpp src/monitorfiscal.ui
         src/subclass/menuitem.h src/subclass/menuitem.cpp
+        src/subclass/categoriasselector.h src/subclass/categoriasselector.cpp
+        src/subclass/filtrocategoriacombo.h src/subclass/filtrocategoriacombo.cpp
+        src/dto/Categoria_dto.h
         src/delegateambiente.h src/delegateambiente.cpp
         src/delegatestatuscontingencia.h src/delegatestatuscontingencia.cpp
         Imagens/recursosImg.qrc
@@ -272,6 +278,11 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/repository/Produto_repository.h
         src/repository/Produto_repository.cpp
         src/util/printutil.h src/util/printutil.cpp
+        src/impressaodocumento.h src/impressaodocumento.cpp
+        src/receberpagamentocliente.h src/receberpagamentocliente.cpp
+        src/services/recebimentocliente_service.h src/services/recebimentocliente_service.cpp
+        src/repository/recebimentocliente_repository.h src/repository/recebimentocliente_repository.cpp
+        src/dto/PagamentoCliente_dto.h
         src/services/barcode_service.h src/services/barcode_service.cpp
         src/util/codigobarrasutil.h src/util/codigobarrasutil.cpp
         src/services/acbr_service.h src/services/acbr_service.cpp
@@ -306,6 +317,8 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/dto/RascunhoVendaSave_dto.h
         src/repository/rascunhovenda_repository.h src/repository/rascunhovenda_repository.cpp
         src/services/rascunhovenda_service.h src/services/rascunhovenda_service.cpp
+        src/services/orcamento_service.h src/services/orcamento_service.cpp
+        src/services/orcamento_impressao.cpp
         src/repository/entradasvendas_repository.h src/repository/entradasvendas_repository.cpp
         src/services/entradasvendas_service.h src/services/entradasvendas_service.cpp
         src/services/financeiro_service.h src/services/financeiro_service.cpp

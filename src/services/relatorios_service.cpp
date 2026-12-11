@@ -1,4 +1,6 @@
 #include "relatorios_service.h"
+#include <algorithm>
+#include <utility>
 
 Relatorios_service::Relatorios_service(QObject *parent)
     : QObject{parent}
@@ -57,4 +59,29 @@ QList<QStringList> Relatorios_service::buscarInventario(const QDate &inicio, con
 QList<QStringList> Relatorios_service::buscarClientesInadimplentes()
 {
     return relatoriosRepo.buscarClientesInadimplentes();
+}
+
+QList<CategoriaVendasDTO> Relatorios_service::buscarCategoriasPeriodo(const QDate &inicio,
+                                                                     const QDate &fim,
+                                                                     OrdemCategoria ordem)
+{
+    QList<CategoriaVendasDTO> lista = relatoriosRepo.buscarCategoriasPeriodo(inicio, fim);
+
+    // criterio principal; empate desempata pelo outro valor e depois pelo nome
+    auto chave = [ordem](const CategoriaVendasDTO &c) {
+        const bool porLucro = ordem == OrdemCategoria::MaisLucrativas
+                              || ordem == OrdemCategoria::MenosLucrativas;
+        return porLucro ? std::make_pair(c.lucro, c.quantidade)
+                        : std::make_pair(c.quantidade, c.valor);
+    };
+    const bool decrescente = ordem == OrdemCategoria::MaisVendidas
+                             || ordem == OrdemCategoria::MaisLucrativas;
+
+    std::stable_sort(lista.begin(), lista.end(),
+                     [&](const CategoriaVendasDTO &a, const CategoriaVendasDTO &b) {
+        const auto ka = chave(a), kb = chave(b);
+        if (ka != kb) return decrescente ? ka > kb : ka < kb;
+        return a.nome < b.nome;
+    });
+    return lista;
 }

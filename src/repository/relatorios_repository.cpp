@@ -849,3 +849,89 @@ QList<QStringList> Relatorios_repository::buscarTodosProdutosParaCsv()
 
     return resultado;
 }
+
+QList<CategoriaVendasDTO> Relatorios_repository::buscarCategoriasPeriodo(const QDate &inicio,
+                                                                        const QDate &fim)
+{
+    QList<CategoriaVendasDTO> lista;
+    if (!DatabaseConnection_service::open()) {
+        qDebug() << "Erro ao abrir banco. buscarCategoriasPeriodo";
+        return lista;
+    }
+
+    bool postgres = db.driverName().contains("QPSQL");
+    QString filtroData = postgres ? "v.data_hora::date" : "date(v.data_hora)";
+
+    // lucro de cada item: mesma regra de produtosMaisLucrativosPeriodo (o
+    // vendas2.lucro e rateado entre os itens pelo valor de cada um).
+    // Um produto com varias categorias conta em cada uma delas.
+    // As categorias sem venda no periodo tambem aparecem (com zero).
+    QSqlQuery query(db);
+    query.prepare(QString(R"(
+        WITH sale_stats AS (
+            SELECT pv.id_venda,
+                   SUM(pv.quantidade * pv.preco_vendido) AS valor_total
+            FROM produtos_vendidos pv
+            GROUP BY pv.id_venda
+        ),
+        itens AS (
+            SELECT pv.id_produto,
+                   pv.quantidade,
+                   pv.quantidade * pv.preco_vendido AS valor_item,
+                   CASE
+                       WHEN v.lucro IS NOT NULL THEN
+                           COALESCE(
+                               v.lucro * (pv.quantidade * pv.preco_vendido * 1.0)
+                               / NULLIF(ss.valor_total, 0),
+                               0)
+                       WHEN p.preco_fornecedor IS NOT NULL
+                            AND p.preco_fornecedor > 0
+                       THEN
+                           pv.quantidade * (pv.preco_vendido - p.preco_fornecedor)
+                       ELSE
+                           pv.quantidade * (pv.preco_vendido * (COALESCE(p.porcent_lucro, 0) / 100.0))
+                   END AS lucro_item
+            FROM produtos_vendidos pv
+            JOIN produtos p  ON pv.id_produto = p.id
+            JOIN vendas2 v   ON pv.id_venda = v.id
+            JOIN sale_stats ss ON ss.id_venda = v.id
+            WHERE %1 BETWEEN :inicio AND :fim
+        )
+        SELECT c.nome AS nome,
+               COALESCE(SUM(i.quantidade), 0) AS quantidade,
+               COALESCE(SUM(i.valor_item), 0) AS valor,
+               COALESCE(SUM(i.lucro_item), 0) AS lucro
+        FROM categorias c
+        LEFT JOIN produto_categorias pc ON pc.id_categoria = c.id
+        LEFT JOIN itens i ON i.id_produto = pc.id_produto
+        GROUP BY c.id, c.nome
+        UNION ALL
+        SELECT '(SEM CATEGORIA)' AS nome,
+               COALESCE(SUM(i.quantidade), 0),
+               COALESCE(SUM(i.valor_item), 0),
+               COALESCE(SUM(i.lucro_item), 0)
+        FROM itens i
+        WHERE NOT EXISTS (SELECT 1 FROM produto_categorias pc
+                          WHERE pc.id_produto = i.id_produto)
+    )").arg(filtroData));
+
+    query.bindValue(":inicio", inicio.toString(Qt::ISODate));
+    query.bindValue(":fim",    fim.toString(Qt::ISODate));
+
+    if (!query.exec()) {
+        qDebug() << "Erro buscarCategoriasPeriodo:" << query.lastError().text();
+        return lista;
+    }
+    while (query.next()) {
+        CategoriaVendasDTO c;
+        c.nome = query.value(0).toString();
+        c.quantidade = query.value(1).toDouble();
+        c.valor = query.value(2).toDouble();
+        c.lucro = query.value(3).toDouble();
+        // "sem categoria" so aparece se teve venda
+        if (c.nome == "(SEM CATEGORIA)" && c.quantidade == 0 && c.valor == 0)
+            continue;
+        lista.append(c);
+    }
+    return lista;
+}

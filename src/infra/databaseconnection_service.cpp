@@ -19,6 +19,10 @@ static DatabaseConfig config = {
 
 
 void DatabaseConnection_service::changeDatabase(ConfigDTO configDto){
+    if (initialized || hasExternalDb) {
+        qWarning() << "Não é possível alterar a configuração do banco após a inicialização.";
+        return;
+    }
     qDebug() << "Mudando o banco de dados.";
     DatabaseConfig conf;
     if(configDto.driverDB == 1){//postgre
@@ -40,7 +44,11 @@ void DatabaseConnection_service::changeDatabase(ConfigDTO configDto){
             "",
             ""
         };
+    } else {
+        qWarning() << "Driver de banco inválido.";
+        return;
     }
+
     config = conf;
     qDebug() << "Novo driver:" << config.driver;
     qDebug() << "Novo host:" << config.host;
@@ -57,6 +65,10 @@ void DatabaseConnection_service::setDatabase(QSqlDatabase database)
 
 bool DatabaseConnection_service::init()
 {
+    qDebug() << "DatabaseConnection_service::init()";
+    qDebug() << "initialized:" << initialized;
+    qDebug() << "hasExternalDb:" << hasExternalDb;
+    qDebug() << "config.driver:" << config.driver;
 
     // qDebug() << QSqlDatabase::drivers();
     if (hasExternalDb) return true;

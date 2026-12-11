@@ -55,6 +55,15 @@ Basta baixar e executar — não é necessário configurar servidor ou dependên
 Pode ser configurado para usar o PostgreSQL e compartilhar os dados pela rede com múltiplos computadores ao mesmo tempo.
 Instale o pacote libqt6sql6-psql (linux) e configure o banco nas configurações.
 
+### Conversor SQLITE para Postgresql
+
+Se você já usava o banco de dados sqlite e quer usar o postgresql, você pode converter o seu banco usando a seguinte ferramenta:
+
+[QEstoqueConversorPG](https://github.com/rbmannchued/QEstoqueConversorPG)
+
+>Pode conter erros então tenha cautela
+
+
 ---
 
 ## Compilação

@@ -72,6 +72,7 @@ MainWindow::MainWindow(QWidget *parent)
         return;
     }
 
+    ui->CBox_FiltroCategoria->inicializar();
 
     db = DatabaseConnection_service::db();
 

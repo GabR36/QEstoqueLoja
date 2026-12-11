@@ -22,11 +22,12 @@ public:
 
     void showPopup() override;
 
+    void inicializar();
 signals:
     void filtroAlterado();
 
 private:
-    Produto_Service *service;
+    Produto_Service *service = nullptr;
 };
 
 #endif // FILTROCATEGORIACOMBO_H

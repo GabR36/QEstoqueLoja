@@ -4,10 +4,9 @@
 
 FiltroCategoriaCombo::FiltroCategoriaCombo(QWidget *parent)
     : QComboBox(parent)
-    , service(new Produto_Service(this))
 {
     setToolTip("Filtrar os produtos por categoria");
-    recarregar();
+
     connect(this, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &FiltroCategoriaCombo::filtroAlterado);
 }
@@ -19,6 +18,9 @@ qlonglong FiltroCategoriaCombo::idCategoria() const
 
 void FiltroCategoriaCombo::recarregar()
 {
+    if (!service)
+        return;
+
     const qlonglong atual = idCategoria();
 
     {
@@ -42,4 +44,12 @@ void FiltroCategoriaCombo::showPopup()
 {
     recarregar();
     QComboBox::showPopup();
+}
+
+void FiltroCategoriaCombo::inicializar()
+{
+    if (!service)
+        service = new Produto_Service(this);
+
+    recarregar();
 }

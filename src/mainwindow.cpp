@@ -41,9 +41,9 @@
 #include "util/printutil.h"
 #include "services/barcode_service.h"
 #include "services/acbr_service.h"
-#include "services/schemamigration_service.h"
+#include "services/schemamigration/schemamigration_service.h"
 #include "infra/databaseconnection_service.h"
-#include "services/schemamigration_service.h"
+#include "services/schemamigration/schemamigration_service.h"
 #include "services/config_service.h"
 #include "services/dfe_service.h"
 #include "inutilizacaodialog.h"
@@ -168,21 +168,28 @@ bool MainWindow::inicializacaoValida() const {
 }
 
 bool MainWindow::iniciarMigration(){
+    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersaoSchema);
 
-    SchemaMigration_service *schema = new SchemaMigration_service(this, ultimaVersaoSchema);
     //conexões de ações para update de versao schema
-    connect(schema, &SchemaMigration_service::dbVersao6, this,
-            &MainWindow::atualizarConfigAcbr);
-    connect(schema, &SchemaMigration_service::dbVersao9, this,
-            &MainWindow::atualizarConfigAcbr);
-    connect(schema, &SchemaMigration_service::dbVersao13, confServ,
-            &Config_service::salvarMudancasMigration13);
-    connect(schema, &SchemaMigration_service::dbVersao13, this,
-            &MainWindow::atualizarConfigAcbr);
+    connect(&schema, &SchemaMigration_service::dbVersaoAtualizada,
+            this, [this](int versao){
+
+                if(versao == 6 || versao == 9 || versao == 13)
+                    atualizarConfigAcbr();
+
+            });
+
+    connect(&schema, &SchemaMigration_service::dbVersaoAtualizada,
+            confServ, [this](int versao){
+
+                if(versao == 13)
+                    confServ->salvarMudancasMigration13();
+
+            });
 
 
     // schema->update();
-    auto result = schema->update();
+    auto result = schema.update();
     if(!result.ok){
         QMessageBox::warning(this, "Erro migração", result.message);
         if(result.status == SchemaErro::ProgramaDesatualizado){

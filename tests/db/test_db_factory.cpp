@@ -2,11 +2,13 @@
 #include <QDebug>
 #include <QDir>
 #include "infra/databaseconnection_service.h"
-#include "services/schemamigration_service.h"
+#include "../services/schemamigration/schemamigration_service.h"
 #include <QProcess>
 #include <QSqlQuery>
 #include <QUuid>
 #include <QSqlError>
+
+#define ultimaVersaoBanco 15
 
 QString TestDbFactory::currentConnectionName;
 QString TestDbFactory::currentDatabaseName;
@@ -33,7 +35,7 @@ QSqlDatabase TestDbFactory::create()
     DatabaseConnection_service::setDatabase(db);
 
     // roda migration
-    SchemaMigration_service schema(nullptr, 15);
+    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersaoBanco);
     auto result = schema.update();
 
     if (!result.ok) {
@@ -132,8 +134,7 @@ QSqlDatabase TestDbFactory::createPostgres()
 
     DatabaseConnection_service::setDatabase(db);
 
-
-    SchemaMigration_service schema(nullptr, 15);
+    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersãoBanco);
 
     auto result = schema.update();
 

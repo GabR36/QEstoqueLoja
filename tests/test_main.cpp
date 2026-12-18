@@ -3,7 +3,7 @@
 
 #include "db/test_db_factory.h"
 #include "infra/databaseconnection_service.h"
-#include "services/schemamigration_service.h"
+#include "../services/schemamigration/schemamigration_service.h"
 #include "services/test_cliente_service.h"
 #include "services/test_produto_service.h"
 #include "services/test_barcode_service.h"
@@ -29,6 +29,11 @@ int main(int argc, char *argv[])
 #ifdef TEST_POSTGRES
     // Se a varivel de compilação "TEST_WITH_POSTGRES=ON" estiver sendo usada, criará um banco de dados postgre usando as
     // credenciais definidas em variaveis de sistema (ver definição da função)
+    /*
+     * cmake -B build/Desktop_Qt_6_8_1-Debug \
+     * -DTEST_WITH_POSTGRES=ON
+     * cmake --build build/Desktop_Qt_6_8_1-Debug -j$(nproc)
+    */
     TestDbFactory::createPostgres();
 #else
     TestDbFactory::create();

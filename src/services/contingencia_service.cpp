@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QSqlError>
 #include "../infra/databaseconnection_service.h"
+#include "config_service.h"
 
 static const int     INTERVALO_MS  = 5 * 60 * 1000;   // 5 minutos
 static const QString DB_CONN_NAME  = QStringLiteral("contingencia_worker");
@@ -79,11 +80,25 @@ bool ContingenciaWorker::consultarEAtualizar(const QString &chNfe, const QString
 void ContingenciaWorker::tentarReenviar()
 {
     if (!m_repo) return;
+
+    // A configuração pode mudar enquanto o serviço está ativo; nunca consulte/reenvie fora de produção.
+    Config_service configuracaoServico;
+    const ConfigDTO configuracaoAtual = configuracaoServico.carregarTudo();
+    if (!configuracaoAtual.emitNfFiscal || configuracaoAtual.tpAmbFiscal != 1) {
+        qDebug() << "ContingenciaWorker: consulta e reenvio bloqueados fora do ambiente Produção";
+        return;
+    }
+
     QList<NotaFiscalDTO> pendentes = m_repo->reservarPendentes(5, QSysInfo::machineHostName());
     if (pendentes.isEmpty())
         return;
 
     qDebug() << "ContingenciaWorker: tentando reenviar" << pendentes.size() << "nota(s) em contingência";
+
+    // Revalida antes de qualquer chamada externa, caso a configuração tenha sido alterada.
+    const ConfigDTO configuracaoAntesDaConsulta = configuracaoServico.carregarTudo();
+    if (!configuracaoAntesDaConsulta.emitNfFiscal || configuracaoAntesDaConsulta.tpAmbFiscal != 1)
+        return;
 
     // Verifica disponibilidade da SEFAZ antes de tentar
     try {
@@ -103,6 +118,11 @@ void ContingenciaWorker::tentarReenviar()
     }
 
     for (const NotaFiscalDTO &nota : pendentes) {
+        const ConfigDTO configuracaoAntesDoEnvio = configuracaoServico.carregarTudo();
+        if (!configuracaoAntesDoEnvio.emitNfFiscal || configuracaoAntesDoEnvio.tpAmbFiscal != 1) {
+            qDebug() << "ContingenciaWorker: reenvio interrompido fora do ambiente Produção";
+            return;
+        }
         if (nota.xmlPath.isEmpty() || !QFile::exists(AppPath_service::pastaArmazenamentoArquivos() + "/" + nota.xmlPath)) {
             qDebug() << "ContingenciaWorker: XML não encontrado para chave" << nota.chNfe << "- ignorando";
             continue;

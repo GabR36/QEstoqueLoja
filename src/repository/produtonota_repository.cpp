@@ -84,8 +84,8 @@ bool ProdutoNota_repository::inserir(ProdutoNotaDTO produtoNota){
     q.bindValue(":tem_st",       produtoNota.temSt);
     q.bindValue(":status",       "OK");
     q.bindValue(":adicionado", false);
-    q.bindValue(":adicionado_em", data);
-    q.bindValue(":atualizado_em", data);
+    q.bindValue(":adicionadoem", data);
+    q.bindValue(":atualizadoem", data);
 
 
     if (!q.exec()) {

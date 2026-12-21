@@ -24,6 +24,7 @@ set(TEST_SOURCES
 
     # util
     util/test_dbutil.cpp
+    util/test_nfxmlutil.cpp
 
     # infra de teste
     db/test_db_factory.cpp

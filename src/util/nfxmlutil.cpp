@@ -5,6 +5,10 @@
 #include <QDomNode>
 #include <QSqlError>
 #include <QDomElement>
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QSet>
+#include <cmath>
 
 NfXmlUtil::NfXmlUtil(QObject *parent)
     : QObject{parent}
@@ -61,12 +65,11 @@ CustoItem NfXmlUtil::calcularCustoItemSN(const QString &xmlPath, int nItem)
     }
 
     QDomDocument doc;
-    doc.setContent(&file);
+    if (!doc.setContent(&file, true))
+        return ci;
     file.close();
 
-    QDomElement root = doc.documentElement();
-    QDomElement infNFe = root.firstChildElement("NFe")
-                             .firstChildElement("infNFe");
+    QDomElement infNFe = doc.elementsByTagName("infNFe").at(0).toElement();
 
     // ================= TOTAL DA NOTA =================
     QDomElement total = infNFe.firstChildElement("total")
@@ -158,7 +161,7 @@ CustoItem NfXmlUtil::calcularCustoItemSN(const QString &xmlPath, int nItem)
 
 NotaFiscalDTO NfXmlUtil::lerNotaFiscalDoXML(const QString &xmlPath)
 {
-    NotaFiscalDTO nf;
+    NotaFiscalDTO nf{};
     nf.xmlPath = xmlPath;
 
     QFile file(xmlPath);
@@ -169,7 +172,7 @@ NotaFiscalDTO NfXmlUtil::lerNotaFiscalDoXML(const QString &xmlPath)
     }
 
     QDomDocument doc;
-    if (!doc.setContent(&file)) {
+    if (!doc.setContent(&file, true)) {
         qWarning() << "Erro ao carregar XML:" << xmlPath;
         file.close();
         return nf;
@@ -219,6 +222,8 @@ NotaFiscalDTO NfXmlUtil::lerNotaFiscalDoXML(const QString &xmlPath)
     if (!emitList.isEmpty()) {
         QDomElement emite = emitList.at(0).toElement();
         nf.cnpjEmit = getTag(emite, "CNPJ");
+        if (nf.cnpjEmit.isEmpty())
+            nf.cnpjEmit = getTag(emite, "CPF");
     }
 
     // --- <protNFe> (protocolo) ---
@@ -246,7 +251,7 @@ QList<ProdutoNotaDTO> NfXmlUtil::carregarProdutosDaNFe(const QString &xml_path, 
     }
 
     QDomDocument doc;
-    if (!doc.setContent(&file)) {
+    if (!doc.setContent(&file, true)) {
         qDebug() << "Erro ao ler conteúdo do XML";
         file.close();
         return lista;
@@ -258,7 +263,7 @@ QList<ProdutoNotaDTO> NfXmlUtil::carregarProdutosDaNFe(const QString &xml_path, 
     for (int i = 0; i < itens.count(); i++) {
         QDomElement det = itens.at(i).toElement();
 
-        ProdutoNotaDTO p;
+        ProdutoNotaDTO p{};
         p.idNf = id_nf;
 
         p.nitem = det.attribute("nItem").toInt();
@@ -331,8 +336,10 @@ QList<ProdutoNotaDTO> NfXmlUtil::carregarProdutosDaNFe(const QString &xml_path, 
         else
             p.pis = "";
 
-        QString aliquota = listaPIS.at(0).firstChildElement("pPIS").text();
-        p.aliquotaIcms = aliquota.replace(",", ".").toDouble();
+        if (!listaPIS.isEmpty()) {
+            QString aliquota = listaPIS.at(0).firstChildElement("pPIS").text();
+            p.aliquotaIcms = aliquota.replace(",", ".").toDouble();
+        }
 
         lista.append(p);
     }
@@ -342,7 +349,7 @@ QList<ProdutoNotaDTO> NfXmlUtil::carregarProdutosDaNFe(const QString &xml_path, 
 
 
 ClienteDTO NfXmlUtil::getEmitenteFromXML(const QString &xmlPath) {
-    ClienteDTO e;
+    ClienteDTO e{};
     QFile file(xmlPath);
 
     if (!file.open(QIODevice::ReadOnly)) {
@@ -351,7 +358,7 @@ ClienteDTO NfXmlUtil::getEmitenteFromXML(const QString &xmlPath) {
     }
 
     QDomDocument doc;
-    if (!doc.setContent(&file)) {
+    if (!doc.setContent(&file, true)) {
         qWarning() << "Erro ao ler XML:" << xmlPath;
         return e;
     }
@@ -374,6 +381,8 @@ ClienteDTO NfXmlUtil::getEmitenteFromXML(const QString &xmlPath) {
 
     // Dados diretos
     e.cpf = getTag(emitEl, "CNPJ");
+    if (e.cpf.isEmpty())
+        e.cpf = getTag(emitEl, "CPF");
     e.nome = getTag(emitEl, "xNome");
     e.ie   = getTag(emitEl, "IE");
 
@@ -391,4 +400,85 @@ ClienteDTO NfXmlUtil::getEmitenteFromXML(const QString &xmlPath) {
     }
 
     return e;
+}
+
+// Validação estrutural para importação de compras; não consulta a SEFAZ.
+bool NfXmlUtil::validarXmlCompra(const QString &xmlPath, QString &erro, QString &destinatario)
+{
+    erro.clear();
+    destinatario.clear();
+    auto falhar = [&](const QString &msg) { erro = msg; return false; };
+    QFile file(xmlPath);
+    if (!file.open(QIODevice::ReadOnly))
+        return falhar("Não foi possível abrir o XML: " + file.errorString());
+
+    QDomDocument doc;
+    QString mensagem;
+    int linha = 0, coluna = 0;
+    if (!doc.setContent(&file, true, &mensagem, &linha, &coluna))
+        return falhar(QString("XML inválido na linha %1, coluna %2: %3")
+                          .arg(linha).arg(coluna).arg(mensagem));
+    if (!doc.doctype().name().isEmpty())
+        return falhar("O XML da nota não deve conter uma declaração DOCTYPE.");
+
+    const auto root = doc.documentElement();
+    if (root.tagName() != "nfeProc" && root.tagName() != "NFe")
+        return falhar("Selecione o XML completo de uma NF-e, não um resumo ou evento.");
+    if (doc.elementsByTagName("infNFe").count() != 1)
+        return falhar("O arquivo deve conter exatamente uma NF-e.");
+    const auto inf = doc.elementsByTagName("infNFe").at(0).toElement();
+    const auto ide = inf.firstChildElement("ide");
+    auto texto = [](const QDomElement &pai, const QString &tag) {
+        return pai.firstChildElement(tag).text().trimmed();
+    };
+    if (texto(ide, "mod") != "55")
+        return falhar("Somente NF-e de modelo 55 pode ser importada em Compras.");
+    const QString chave = inf.attribute("Id").mid(3);
+    if (!inf.attribute("Id").startsWith("NFe") ||
+        !QRegularExpression("^[0-9]{44}$").match(chave).hasMatch())
+        return falhar("A chave de acesso da NF-e está ausente ou inválida.");
+    const auto prot = doc.elementsByTagName("infProt").at(0).toElement();
+    const QString cstat = texto(prot, "cStat");
+    if ((cstat != "100" && cstat != "150") || texto(prot, "nProt").isEmpty())
+        return falhar("O XML deve conter protocolo de autorização da NF-e (cStat 100 ou 150).");
+    if (texto(prot, "chNFe") != chave)
+        return falhar("A chave do protocolo é diferente da chave da NF-e.");
+    const QString ambiente = texto(ide, "tpAmb");
+    if ((ambiente != "1" && ambiente != "2") ||
+        (!texto(prot, "tpAmb").isEmpty() && texto(prot, "tpAmb") != ambiente))
+        return falhar("O ambiente da NF-e está ausente ou é diferente do protocolo.");
+    if (!QDateTime::fromString(texto(ide, "dhEmi"), Qt::ISODate).isValid() ||
+        texto(ide, "nNF").toLongLong() <= 0)
+        return falhar("A data de emissão ou o número da NF-e está inválido.");
+    const auto emitente = inf.firstChildElement("emit");
+    QString documento = texto(emitente, "CNPJ");
+    if (documento.isEmpty()) documento = texto(emitente, "CPF");
+    if (!QRegularExpression("^(?:[0-9]{11}|[0-9]{14})$").match(documento).hasMatch() ||
+        texto(emitente, "xNome").isEmpty())
+        return falhar("O nome ou CPF/CNPJ do emitente está ausente ou inválido.");
+    const auto dest = inf.firstChildElement("dest");
+    destinatario = texto(dest, "CNPJ");
+    if (destinatario.isEmpty()) destinatario = texto(dest, "CPF");
+    bool valorOk = false;
+    double valor = inf.firstChildElement("total").firstChildElement("ICMSTot")
+                       .firstChildElement("vNF").text().toDouble(&valorOk);
+    if (!valorOk || !std::isfinite(valor) || valor < 0)
+        return falhar("O valor total da NF-e está ausente ou inválido.");
+
+    QSet<int> numeros;
+    for (auto det = inf.firstChildElement("det"); !det.isNull(); det = det.nextSiblingElement("det")) {
+        const int nitem = det.attribute("nItem").toInt();
+        const auto prod = det.firstChildElement("prod");
+        bool quantOk = false, precoOk = false;
+        double quant = texto(prod, "qCom").replace(',', '.').toDouble(&quantOk);
+        double preco = texto(prod, "vUnCom").replace(',', '.').toDouble(&precoOk);
+        if (nitem <= 0 || numeros.contains(nitem) || texto(prod, "xProd").isEmpty() ||
+            texto(prod, "uCom").isEmpty() || !quantOk || !std::isfinite(quant) || quant <= 0 ||
+            !precoOk || !std::isfinite(preco) || preco < 0)
+            return falhar(QString("Dados inválidos no item %1 da NF-e.").arg(nitem));
+        numeros.insert(nitem);
+    }
+    if (numeros.isEmpty())
+        return falhar("A NF-e não contém produtos para importar.");
+    return true;
 }

@@ -83,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->Tview_Produtos->setModel(model);
 
 
-    if (configDTO.emitNfFiscal) {
+    if (configDTO.emitNfFiscal && configDTO.tpAmbFiscal == 1) {
         contingenciaService = new ContingenciaService(this);
         contingenciaService->iniciar();
     }
@@ -601,7 +601,10 @@ void MainWindow::atualizarConfigAcbr(){
             qDebug() << res.msg;
         }
 
-        if (!contingenciaService && configDTO.emitNfFiscal) {
+        Config_service configuracaoServico;
+        const ConfigDTO configuracaoAtual = configuracaoServico.carregarTudo();
+        if (!contingenciaService && configuracaoAtual.emitNfFiscal &&
+            configuracaoAtual.tpAmbFiscal == 1) {
             contingenciaService = new ContingenciaService(this);
             contingenciaService->iniciar();
         }
@@ -610,16 +613,10 @@ void MainWindow::atualizarConfigAcbr(){
 
 void MainWindow::on_Btn_Entradas_clicked()
 {
-    if(configDTO.emitNfFiscal && configDTO.tpAmbFiscal){
-        Entradas *entradas = new Entradas();
-        entradas->show();
-        connect(entradas, &Entradas::produtoAdicionado, this,
-                &MainWindow::atualizarTableview);
-    }else{
-        QMessageBox::warning(this, "Aviso", "Para visualizar as notas de entrada é "
-                                            "necessário estar no ambiente 'Produção'.");
-    }
-
+    Entradas *entradas = new Entradas();
+    entradas->show();
+    connect(entradas, &Entradas::produtoAdicionado, this,
+            &MainWindow::atualizarTableview);
 }
 
 

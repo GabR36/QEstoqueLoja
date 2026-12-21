@@ -30,6 +30,7 @@ class NfXmlUtil : public QObject
 public:
     explicit NfXmlUtil(QObject *parent = nullptr);
 
+    bool validarXmlCompra(const QString &xmlPath, QString &erro, QString &destinatario);
     static double getDouble(const QString &str);
     CustoItem calcularCustoItemSN(const QString &xmlPath, int nItem);
     NotaFiscalDTO lerNotaFiscalDoXML(const QString &xmlPath);

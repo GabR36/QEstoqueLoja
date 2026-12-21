@@ -41,6 +41,7 @@ public:
     NotaFiscalDTO getNotaNormalFromIdVenda(qlonglong idvenda);
     NotaFiscalDTO getNotaById(qlonglong id);
     NotaFiscal_service::Resultado inserir(NotaFiscalDTO nota);
+    Resultado inserirEntradaExterna(NotaFiscalDTO nota);
     bool temNotaNormal(qlonglong idvenda);
     void listarEntradas(QSqlQueryModel *model, const QString &de = "", const QString &ate = "");
     void listarMonitor(QSqlQueryModel *model, const QStringList &finalidades);

@@ -134,7 +134,7 @@ QSqlDatabase TestDbFactory::createPostgres()
 
     DatabaseConnection_service::setDatabase(db);
 
-    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersãoBanco);
+    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersaoBanco);
 
     auto result = schema.update();
 

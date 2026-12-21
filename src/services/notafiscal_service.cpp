@@ -137,3 +137,14 @@ QList<NotaFiscalDTO> NotaFiscal_service::buscarPorPeriodo(QDateTime dtIni, QDate
 QString NotaFiscal_service::getXmlPathFromIdVenda(qlonglong idvenda){
     return notaRepo.getXmlPathFromIdVenda(idvenda);
 }
+
+NotaFiscal_service::Resultado NotaFiscal_service::inserirEntradaExterna(NotaFiscalDTO nota)
+{
+    nota.finalidade = "ENTRADA EXTERNA";
+    nota.saida = false;
+    nota.dhEmi = QDateTime::fromString(nota.dhEmi, Qt::ISODate).toString("yyyy-MM-dd HH:mm:ss");
+    // Assim como no DFe, entradas mantêm o caminho completo para cálculo de custos e devoluções.
+    if (!notaRepo.inserir(nota))
+        return {false, NotaErro::Salvar, "Não foi possível salvar a nota fiscal de compra."};
+    return {true, NotaErro::Nenhum, ""};
+}

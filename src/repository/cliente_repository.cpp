@@ -70,7 +70,7 @@ bool Cliente_repository::inserir(ClienteDTO cliente){
     }
     query.bindValue(":data_cadastro", dataFormatada);
     query.bindValue(":eh_pf", cliente.ehPf);
-    query.bindValue(":numero_end", cliente.endereco);
+    query.bindValue(":numero_end", cliente.numeroEnd);
     query.bindValue(":bairro", cliente.bairro);
     query.bindValue(":xMun", cliente.xMun);
     query.bindValue(":cMun", cliente.cMun);

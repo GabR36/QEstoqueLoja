@@ -30,6 +30,7 @@ venda::venda(QWidget *parent, qlonglong idOrcamento, bool restaurarRascunho) :
     ui(new Ui::venda)
 {
     ui->setupUi(this);
+    ui->CBox_FiltroCategoria->inicializar();
     tituloBase = windowTitle();
 
     mostrarQtdeCatalogo(prodServ.listarProdutos(modeloProdutos,

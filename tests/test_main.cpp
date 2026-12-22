@@ -11,6 +11,7 @@
 #include "util/test_nfxmlutil.h"
 #include "services/test_manifestadordfe.h"
 #include "services/test_vendas_service.h"
+#include "services/test_orcamento_service.h"
 #include "services/test_produtovenda_service.h"
 #include "services/test_fiscalemitter_service.h"
 #include "services/test_eventofiscal_service.h"
@@ -47,6 +48,7 @@ int main(int argc, char *argv[])
     status |= QTest::qExec(new test_manifestadordfe, argc, argv);
     status |= QTest::qExec(new test_cliente_service, argc, argv);
     status |= QTest::qExec(new TestVendasService, argc, argv);
+    status |= QTest::qExec(new TestOrcamentoService, argc, argv);
     status |= QTest::qExec(new TestProdutoVendaService, argc, argv);
     status |= QTest::qExec(new TestFiscalEmitterService, argc, argv);
     status |= QTest::qExec(new test_eventofiscal_service, argc, argv);

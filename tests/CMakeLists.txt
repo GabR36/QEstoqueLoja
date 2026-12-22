@@ -33,6 +33,7 @@ set(TEST_SOURCES
     services/test_produto_service.cpp
     services/test_barcode_service.cpp
     services/test_vendas_service.cpp
+    services/test_orcamento_service.cpp
     services/test_produtovenda_service.cpp
     services/test_fiscalemitter_service.cpp
 )
@@ -42,6 +43,9 @@ add_executable(QEstoqueLojaTests
     ${TEST_SOURCES}
 
     # Código real do projeto usado nos testes
+    services/test_orcamento_service.h
+    ${CMAKE_SOURCE_DIR}/src/repository/rascunhovenda_repository.h
+    ${CMAKE_SOURCE_DIR}/src/repository/rascunhovenda_repository.cpp
     services/test_produto_service.h
     services/test_barcode_service.h services/test_barcode_service.cpp
     services/test_manifestadordfe.h services/test_manifestadordfe.cpp

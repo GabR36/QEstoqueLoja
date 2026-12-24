@@ -4,6 +4,8 @@
 #include "QSqlQuery"
 #include <QMessageBox>
 #include <QDoubleValidator>
+#include <QFileDialog>
+#include <QPixmap>
 #include "util/NfUtilidades.h"
 #include "util/codigobarrasutil.h"
 
@@ -75,6 +77,10 @@ void AlterarProduto::TrazerInfo(const ProdutoDTO &produto)
     ui->Ledit_AltCSOSN->setText(produto.csosn);
     ui->Ledit_AltPIS->setText(produto.pis);
     ui->AltCategorias->setSelecionadas(produtoService->categoriasDoProduto(produto.id));
+    imagemAtualPath = produto.imagemPath;
+    imagemSelecionada.clear();
+    removerImagem = false;
+    atualizarPreviaImagem(ImageStorage_service::resolveProductImagePath(imagemAtualPath));
     ui->Lbl_AltNCMDesc->setText(util->get_Descricao_NCM(produto.ncm));
 }
 
@@ -97,9 +103,27 @@ void AlterarProduto::TrazerInfo(const ProdutoDTO &produto)
      p.csosn = ui->Ledit_AltCSOSN->text();
      p.pis = ui->Ledit_AltPIS->text();
 
+     const QString imagemAnterior = imagemAtualPath;
+     QString novaImagemSalva;
+     if (removerImagem) {
+         p.imagemPath.clear();
+     } else if (!imagemSelecionada.isEmpty()) {
+         QString erroImagem;
+         novaImagemSalva = imageStorage.saveProductImage(imagemSelecionada, erroImagem);
+         if (novaImagemSalva.isEmpty()) {
+             QMessageBox::warning(this, "Imagem do produto", erroImagem);
+             return;
+         }
+         p.imagemPath = novaImagemSalva;
+     } else {
+         p.imagemPath = imagemAtualPath;
+     }
+
      auto res = produtoService->alterarVerificarCodigoBarras(p, barrasAlt, idAlt);
 
      if (!res.ok) {
+         if (!novaImagemSalva.isEmpty())
+             ImageStorage_service::removeProductImage(novaImagemSalva);
          QMessageBox::warning(this, "Erro", res.msg);
          return;
      }
@@ -111,6 +135,9 @@ void AlterarProduto::TrazerInfo(const ProdutoDTO &produto)
          return;
      }
 
+     if (imagemAnterior != p.imagemPath && !imagemAnterior.isEmpty())
+         ImageStorage_service::removeProductImage(imagemAnterior);
+     imagemAtualPath = p.imagemPath;
      emit produtoAlterado();
      accept();
  }
@@ -182,3 +209,43 @@ void AlterarProduto::on_Ledit_AltPreco_textChanged(const QString &arg1)
     atualizando = false;
 }
 
+
+void AlterarProduto::atualizarPreviaImagem(const QString &caminho)
+{
+    QPixmap imagem(caminho);
+    if (imagem.isNull()) {
+        ui->Lbl_AltPreviaImagem->setPixmap(QPixmap());
+        ui->Lbl_AltPreviaImagem->setText("Nenhuma imagem selecionada");
+        return;
+    }
+
+    ui->Lbl_AltPreviaImagem->setText(QString());
+    ui->Lbl_AltPreviaImagem->setPixmap(imagem.scaled(
+        ui->Lbl_AltPreviaImagem->size() - QSize(16, 16),
+        Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+void AlterarProduto::on_BtnAltSelecionarImagem_clicked()
+{
+    const QString caminho = QFileDialog::getOpenFileName(
+        this, "Selecionar imagem do produto", QString(),
+        "Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp)");
+    if (caminho.isEmpty())
+        return;
+
+    QPixmap imagem(caminho);
+    if (imagem.isNull()) {
+        QMessageBox::warning(this, "Imagem do produto", "Não foi possível abrir a imagem selecionada.");
+        return;
+    }
+    imagemSelecionada = caminho;
+    removerImagem = false;
+    atualizarPreviaImagem(caminho);
+}
+
+void AlterarProduto::on_BtnAltRemoverImagem_clicked()
+{
+    imagemSelecionada.clear();
+    removerImagem = true;
+    atualizarPreviaImagem(QString());
+}

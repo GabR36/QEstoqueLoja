@@ -41,9 +41,9 @@
 #include "util/printutil.h"
 #include "services/barcode_service.h"
 #include "services/acbr_service.h"
-#include "services/schemamigration_service.h"
+#include "services/schemamigration/schemamigration_service.h"
 #include "infra/databaseconnection_service.h"
-#include "services/schemamigration_service.h"
+#include "services/schemamigration/schemamigration_service.h"
 #include "services/config_service.h"
 #include "services/dfe_service.h"
 #include "inutilizacaodialog.h"
@@ -83,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->Tview_Produtos->setModel(model);
 
 
-    if (configDTO.emitNfFiscal) {
+    if (configDTO.emitNfFiscal && configDTO.tpAmbFiscal == 1) {
         contingenciaService = new ContingenciaService(this);
         contingenciaService->iniciar();
     }
@@ -168,21 +168,28 @@ bool MainWindow::inicializacaoValida() const {
 }
 
 bool MainWindow::iniciarMigration(){
+    SchemaMigration_service& schema = SchemaMigration_service::instance(ultimaVersaoSchema);
 
-    SchemaMigration_service *schema = new SchemaMigration_service(this, ultimaVersaoSchema);
     //conexões de ações para update de versao schema
-    connect(schema, &SchemaMigration_service::dbVersao6, this,
-            &MainWindow::atualizarConfigAcbr);
-    connect(schema, &SchemaMigration_service::dbVersao9, this,
-            &MainWindow::atualizarConfigAcbr);
-    connect(schema, &SchemaMigration_service::dbVersao13, confServ,
-            &Config_service::salvarMudancasMigration13);
-    connect(schema, &SchemaMigration_service::dbVersao13, this,
-            &MainWindow::atualizarConfigAcbr);
+    connect(&schema, &SchemaMigration_service::dbVersaoAtualizada,
+            this, [this](int versao){
+
+                if(versao == 6 || versao == 9 || versao == 13)
+                    atualizarConfigAcbr();
+
+            });
+
+    connect(&schema, &SchemaMigration_service::dbVersaoAtualizada,
+            confServ, [this](int versao){
+
+                if(versao == 13)
+                    confServ->salvarMudancasMigration13();
+
+            });
 
 
     // schema->update();
-    auto result = schema->update();
+    auto result = schema.update();
     if(!result.ok){
         QMessageBox::warning(this, "Erro migração", result.message);
         if(result.status == SchemaErro::ProgramaDesatualizado){
@@ -318,21 +325,7 @@ void MainWindow::on_Btn_Alterar_clicked()
             ui->Tview_Produtos->model()->index(selectedIndex.row(), col));
     };
 
-    ProdutoDTO produto;
-    produto.id           = cell(0).toLongLong();
-    produto.quantidade   = cell(1).toDouble();
-    produto.descricao    = cell(2).toString();
-    produto.preco        = cell(3).toDouble();
-    produto.codigoBarras = cell(4).toString();
-    produto.nf           = cell(5).toBool();
-    produto.uCom         = cell(6).toString();
-    produto.precoFornecedor = cell(7).toString().trimmed().isEmpty() ? 0.0 : cell(7).toDouble();
-    produto.percentLucro = cell(8).toDouble();
-    produto.ncm          = cell(9).toString();
-    produto.cest         = cell(10).toString();
-    produto.aliquotaIcms = cell(11).toDouble();
-    produto.csosn        = cell(12).toString();
-    produto.pis          = cell(13).toString();
+    ProdutoDTO produto = produtoService->getProduto(cell(0).toLongLong());
 
     // criar janela
     AlterarProduto *alterar = new AlterarProduto;
@@ -594,7 +587,10 @@ void MainWindow::atualizarConfigAcbr(){
             qDebug() << res.msg;
         }
 
-        if (!contingenciaService && configDTO.emitNfFiscal) {
+        Config_service configuracaoServico;
+        const ConfigDTO configuracaoAtual = configuracaoServico.carregarTudo();
+        if (!contingenciaService && configuracaoAtual.emitNfFiscal &&
+            configuracaoAtual.tpAmbFiscal == 1) {
             contingenciaService = new ContingenciaService(this);
             contingenciaService->iniciar();
         }
@@ -603,16 +599,10 @@ void MainWindow::atualizarConfigAcbr(){
 
 void MainWindow::on_Btn_Entradas_clicked()
 {
-    if(configDTO.emitNfFiscal && configDTO.tpAmbFiscal){
-        Entradas *entradas = new Entradas();
-        entradas->show();
-        connect(entradas, &Entradas::produtoAdicionado, this,
-                &MainWindow::atualizarTableview);
-    }else{
-        QMessageBox::warning(this, "Aviso", "Para visualizar as notas de entrada é "
-                                            "necessário estar no ambiente 'Produção'.");
-    }
-
+    Entradas *entradas = new Entradas();
+    entradas->show();
+    connect(entradas, &Entradas::produtoAdicionado, this,
+            &MainWindow::atualizarTableview);
 }
 
 

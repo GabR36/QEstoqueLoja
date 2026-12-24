@@ -162,6 +162,8 @@ void Vendas::configurarModo()
 
     ui->cb_BuscaVendasPrazo->setEnabled(!orc);
     ui->Btn_AbrirPag->setVisible(!orc);
+    ui->Btn_RefazerVenda->setVisible(!orc);
+    ui->Btn_RefazerVenda->setEnabled(!orc && idSelecionado() > 0);
     ui->Btn_AbrirOrcamento->setVisible(orc);
     ui->Btn_ImprimirOrcamento->setVisible(orc);
 
@@ -259,6 +261,30 @@ void Vendas::abrirOrcamento(qlonglong id)
         return;
     }
     criarJanelaVenda(id)->show();
+}
+
+void Vendas::refazerVenda(qlonglong id)
+{
+    if (modoOrcamentos() || id <= 0) {
+        QMessageBox::warning(this, "Refazer venda", "Selecione uma venda realizada.");
+        return;
+    }
+
+    VendasDTO vendaAnterior = vendaServ.getVenda(id);
+    QList<ProdutoVendidoDTO> produtos = prodVendaServ.getProdutosVendidos(id);
+    if (produtos.isEmpty()) {
+        QMessageBox::warning(this, "Refazer venda",
+                             QString("A venda nº %1 não possui produtos disponíveis para copiar.").arg(id));
+        return;
+    }
+
+    venda *janela = criarJanelaVenda(-1);
+    if (!janela->carregarVendaAnterior(vendaAnterior, produtos)) {
+        janela->close();
+        return;
+    }
+    janela->setWindowTitle(QString("Nova venda — cópia da venda nº %1").arg(id));
+    janela->show();
 }
 
 void Vendas::imprimirOrcamento(qlonglong id)
@@ -451,6 +477,7 @@ void Vendas::handleSelectionChange(const QItemSelection &selected, const QItemSe
         idVendaSelec.clear();
         mostrarProdutosLista(rascunhoServ.carregarProdutos(rascunhoServ.carregar().produtosJson));
         ui->Btn_AbrirPag->setEnabled(false);
+        ui->Btn_RefazerVenda->setEnabled(false);
         return;
     }
 
@@ -471,6 +498,7 @@ void Vendas::handleSelectionChange(const QItemSelection &selected, const QItemSe
     }else{
         ui->Btn_AbrirPag->setEnabled(false);
     }
+    ui->Btn_RefazerVenda->setEnabled(productId > 0);
 }
 
 void Vendas::LabelLucro(QString de, QString ate){
@@ -780,6 +808,11 @@ void Vendas::on_Tview_Vendas2_customContextMenuRequested(const QPoint &pos)
 
     menu.addAction(actionMenuDeletarVenda);
 
+    QAction *actionRefazerVenda = menu.addAction("Refazer venda em nova janela do PDV");
+    connect(actionRefazerVenda, &QAction::triggered, this, [this, cellValue]() {
+        refazerVenda(cellValue.toLongLong());
+    });
+    menu.addSeparator();
     menu.addAction(actionImprimirRecibo);
     menu.addAction(actionAbrirPagamentos);
     menu.addAction(actionMenuAbrirDanfe);
@@ -805,6 +838,11 @@ void Vendas::on_cb_BuscaVendasPrazo_stateChanged(int arg1)
 void Vendas::on_Btn_AbrirPag_clicked()
 {
     actionAbrirPagamentosVenda(idVendaSelec);
+}
+
+void Vendas::on_Btn_RefazerVenda_clicked()
+{
+    refazerVenda(idSelecionado());
 }
 
 void Vendas::on_Tview_ProdutosVendidos_customContextMenuRequested(const QPoint &pos)

@@ -438,6 +438,26 @@ PIS/COFINS:</string>
        </layout>
       </widget>
      </widget>
+     <widget class="QWidget" name="tab_imagem">
+      <attribute name="title"><string>Imagem</string></attribute>
+      <layout class="QVBoxLayout" name="layoutImagem">
+       <item>
+        <widget class="QLabel" name="Lbl_AltPreviaImagem">
+         <property name="minimumSize"><size><width>300</width><height>210</height></size></property>
+         <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
+         <property name="text"><string>Nenhuma imagem selecionada</string></property>
+         <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+         <property name="scaledContents"><bool>false</bool></property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="layoutBotoesImagem">
+         <item><widget class="QPushButton" name="BtnAltSelecionarImagem"><property name="text"><string>Selecionar imagem...</string></property></widget></item>
+         <item><widget class="QPushButton" name="BtnAltRemoverImagem"><property name="text"><string>Remover imagem</string></property></widget></item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
   </layout>

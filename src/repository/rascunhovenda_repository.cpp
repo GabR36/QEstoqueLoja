@@ -3,6 +3,37 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QDebug>
+#include <QLocale>
+
+// Le valores tanto no locale da interface quanto no formato decimal do banco.
+static bool converterValorMonetario(const QString &texto, double &valor)
+{
+    const QString valorTexto = texto.trimmed();
+    if (valorTexto.isEmpty()) {
+        valor = 0.0;
+        return true;
+    }
+
+    bool ok = false;
+    valor = QLocale().toDouble(valorTexto, &ok);
+    if (!ok)
+        valor = QLocale(QLocale::Portuguese, QLocale::Brazil).toDouble(valorTexto, &ok);
+    if (!ok)
+        valor = QLocale::c().toDouble(valorTexto, &ok);
+    return ok;
+}
+
+// Ao carregar valores NUMERIC, QSqlQuery pode devolve-los como "52.6".
+// Formata-os no locale da interface para que sejam interpretados corretamente
+// pelos campos e recalculos da tela de pagamento.
+static QString valorMonetarioParaTela(const QVariant &valorBanco)
+{
+    const QString texto = valorBanco.toString();
+    double valor = 0.0;
+    if (!converterValorMonetario(texto, valor))
+        return texto;
+    return QLocale().toString(valor, 'f', 2);
+}
 
 // colunas lidas por lerLinha()
 #define CAMPOS_RASCUNHO \
@@ -21,9 +52,9 @@ static RascunhoVendaDTO lerLinha(const QSqlQuery &query)
     r.dataHora            = query.value("data_hora").toString();
     r.produtosJson        = query.value("produtos_json").toString();
     r.formaPagamento      = query.value("forma_pagamento").toString();
-    r.desconto            = query.value("desconto").toString();
-    r.taxa                = query.value("taxa").toString();
-    r.recebido            = query.value("recebido").toString();
+    r.desconto            = valorMonetarioParaTela(query.value("desconto"));
+    r.taxa                = valorMonetarioParaTela(query.value("taxa"));
+    r.recebido            = valorMonetarioParaTela(query.value("recebido"));
     r.descontoPorcentagem = query.value("desconto_porcentagem").toInt() == 1;
     r.modeloNf            = query.value("modelo_nf").toInt();
     r.emitirTodos         = query.value("emitir_todos").toInt() == 1;
@@ -32,23 +63,42 @@ static RascunhoVendaDTO lerLinha(const QSqlQuery &query)
     return r;
 }
 
+static bool bindValoresMonetarios(QSqlQuery &query, const RascunhoVendaDTO &dados)
+{
+    double desconto = 0.0;
+    double taxa = 0.0;
+    double recebido = 0.0;
+    if (!converterValorMonetario(dados.desconto, desconto) ||
+        !converterValorMonetario(dados.taxa, taxa) ||
+        !converterValorMonetario(dados.recebido, recebido)) {
+        qWarning() << "Valor monetario invalido ao salvar rascunho/orcamento"
+                   << dados.desconto << dados.taxa << dados.recebido;
+        return false;
+    }
+
+    query.bindValue(":desconto", desconto);
+    query.bindValue(":taxa", taxa);
+    query.bindValue(":recebido", recebido);
+    return true;
+}
+
 // campos gravados de um orcamento (os mesmos do rascunho)
-static void bindOrcamento(QSqlQuery &query, const RascunhoVendaDTO &o)
+static bool bindOrcamento(QSqlQuery &query, const RascunhoVendaDTO &o)
 {
     query.bindValue(":idCliente", o.idCliente);
     query.bindValue(":cpf", o.cpfManual);
     query.bindValue(":dataHora", o.dataHora);
     query.bindValue(":json", o.produtosJson.isEmpty() ? "[]" : o.produtosJson);
     query.bindValue(":formaPag", o.formaPagamento);
-    query.bindValue(":desconto", o.desconto.isEmpty() ? "0" : o.desconto);
-    query.bindValue(":taxa", o.taxa.isEmpty() ? "0" : o.taxa);
-    query.bindValue(":recebido", o.recebido.isEmpty() ? "0" : o.recebido);
+    if (!bindValoresMonetarios(query, o))
+        return false;
     query.bindValue(":descontoPorcentagem", o.descontoPorcentagem ? 1 : 0);
     query.bindValue(":modeloNf", o.modeloNf);
     query.bindValue(":emitirTodos", o.emitirTodos ? 1 : 0);
     query.bindValue(":atualizadoEm", o.atualizadoEm);
     query.bindValue(":observacao", o.observacao);
     query.bindValue(":total", o.total);
+    return true;
 }
 
 RascunhoVenda_repository::RascunhoVenda_repository(QObject *parent)
@@ -74,15 +124,15 @@ bool RascunhoVenda_repository::salvar(const RascunhoVendaDTO &rascunho)
         query.bindValue(":dataHora", rascunho.dataHora);
         query.bindValue(":json", rascunho.produtosJson);
         query.bindValue(":formaPag", rascunho.formaPagamento);
-        query.bindValue(":desconto", rascunho.desconto.isEmpty() ? "0" : rascunho.desconto);
-        query.bindValue(":taxa", rascunho.taxa.isEmpty() ? "0" : rascunho.taxa);
-        query.bindValue(":recebido", rascunho.recebido.isEmpty() ? "0" : rascunho.recebido);
+        if (!bindValoresMonetarios(query, rascunho))
+            return false;
         query.bindValue(":descontoPorcentagem", rascunho.descontoPorcentagem ? 1 : 0);
         query.bindValue(":modeloNf", rascunho.modeloNf);
         query.bindValue(":emitirTodos", rascunho.emitirTodos ? 1 : 0);
         query.bindValue(":atualizadoEm", rascunho.atualizadoEm);
         query.bindValue(":observacao", rascunho.observacao);
         query.bindValue(":total", rascunho.total);
+        return true;
     };
 
     QSqlQuery update(db);
@@ -97,7 +147,8 @@ bool RascunhoVenda_repository::salvar(const RascunhoVendaDTO &rascunho)
         qDebug() << "Erro prepare atualizar rascunho:" << update.lastError().text();
         return false;
     }
-    bindCampos(update);
+    if (!bindCampos(update))
+        return false;
     if (!update.exec()) {
         qDebug() << "Erro ao atualizar rascunho:" << update.lastError().text();
         return false;
@@ -119,7 +170,8 @@ bool RascunhoVenda_repository::salvar(const RascunhoVendaDTO &rascunho)
         qDebug() << "Erro prepare inserir rascunho:" << insert.lastError().text();
         return false;
     }
-    bindCampos(insert);
+    if (!bindCampos(insert))
+        return false;
     if (!insert.exec()) {
         qDebug() << "Erro ao inserir rascunho:" << insert.lastError().text();
         return false;
@@ -218,7 +270,8 @@ qlonglong RascunhoVenda_repository::inserirOrcamento(const RascunhoVendaDTO &orc
         qDebug() << "Erro prepare inserirOrcamento:" << query.lastError().text();
         return -1;
     }
-    bindOrcamento(query, orc);
+    if (!bindOrcamento(query, orc))
+        return -1;
     if (!query.exec()) {
         qDebug() << "Erro ao inserir orcamento:" << query.lastError().text();
         return -1;
@@ -255,7 +308,8 @@ bool RascunhoVenda_repository::atualizarOrcamento(const RascunhoVendaDTO &orc)
         qDebug() << "Erro prepare atualizarOrcamento:" << query.lastError().text();
         return false;
     }
-    bindOrcamento(query, orc);
+    if (!bindOrcamento(query, orc))
+        return false;
     query.bindValue(":id", orc.id);
     if (!query.exec()) {
         qDebug() << "Erro ao atualizar orcamento:" << query.lastError().text();

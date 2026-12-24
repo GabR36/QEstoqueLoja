@@ -566,8 +566,33 @@ QLabel {
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QPushButton" name="Btn_AbrirPag">
+      <item>
+       <widget class="QPushButton" name="Btn_RefazerVenda">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>32</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>160</width>
+          <height>32</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>Abre uma nova venda com os produtos e condições da venda selecionada</string>
+        </property>
+        <property name="text">
+         <string>Refazer venda</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="Btn_AbrirPag">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>

@@ -69,6 +69,8 @@ private slots:
 
     void on_Btn_AbrirPag_clicked();
 
+    void on_Btn_RefazerVenda_clicked();
+
     void on_Tview_ProdutosVendidos_customContextMenuRequested(const QPoint &pos);
 
     void on_cb_BuscaVendasPrazo_checkStateChanged(const Qt::CheckState &arg1);
@@ -104,6 +106,7 @@ private:
     QPair<QDate, QDate> getMinMaxDataModo();
     qlonglong idSelecionado();
     void abrirOrcamento(qlonglong id);
+    void refazerVenda(qlonglong id);
     void imprimirOrcamento(qlonglong id);
     void copiarOrcamentoWhatsapp(qlonglong id);
     void deletarOrcamento();

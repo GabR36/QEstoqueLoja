@@ -30,6 +30,8 @@ InfoJanelaProd::InfoJanelaProd(QWidget *parent, QString id)
     ui->CBox_AltUCom->setEnabled(false);
     ui->Check_AltNf->setEnabled(false);
     ui->Btn_GerarCod->setVisible(false);
+    ui->BtnAltSelecionarImagem->setVisible(false);
+    ui->BtnAltRemoverImagem->setVisible(false);
     ui->AltCategorias->setSomenteLeitura(true);
 
     // Botão: só Fechar

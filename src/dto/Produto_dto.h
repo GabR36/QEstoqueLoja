@@ -20,6 +20,7 @@ struct ProdutoDTO {
     QString csosn;
     QString pis;
     QString local;
+    QString imagemPath;
     // ids das categorias (tabela produto_categorias)
     QList<qlonglong> categorias;
     QString adicionadoEm;

@@ -12,6 +12,7 @@
 #include "services/Produto_service.h"
 #include "services/fiscalemitter_service.h"
 #include "services/cliente_service.h"
+#include "util/nfxmlutil.h"
 
 struct Cliente{
     QString nome;
@@ -46,6 +47,7 @@ public:
 
 private slots:
     void on_Btn_ConsultarDF_clicked();
+    void on_Btn_ImportarXML_clicked();
     void on_EntradaSelecionada(const QModelIndex &current, const QModelIndex &previous);
 
 
@@ -72,6 +74,7 @@ private:
     Produto_Service prodServ;
     FiscalEmitter_service fiscalEmitterServ;
     Cliente_service clienteServ;
+    NfXmlUtil xmlUtil;
 
 
     void carregarTabela();
@@ -83,6 +86,8 @@ private:
     void atualizarProdutoNotaAdicionado(QString idProd);
     void enviarEmailNFe(QString nomeCliente, QString emailCliente, QString xmlPath, std::string pdfDanfe, QString cnpj);
     void atualizarTabela(const QString &de = "", const QString &ate = "");
+    bool importarXmlCompra(const QString &caminho, QString &erro);
+    bool ambienteProducaoFiscalAtivo() const;
 
 signals:
     void produtoAdicionado();

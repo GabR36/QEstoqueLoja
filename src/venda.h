@@ -37,6 +37,8 @@ public:
     explicit venda(QWidget *parent = nullptr, qlonglong idOrcamento = -1,
                    bool restaurarRascunho = false);
     ~venda();
+    bool carregarVendaAnterior(const VendasDTO &vendaAnterior,
+                               const QList<ProdutoVendidoDTO> &produtos);
     QString Total();
     QLocale portugues;
     QIcon deletar;

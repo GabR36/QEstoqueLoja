@@ -79,7 +79,6 @@ set(PROJECT_SOURCES
         ${TS_FILES}
 )
 
-add_subdirectory(tests)
 
 if(WIN32)
     set(APP_ICON_RESOURCE_WINDOWS "${CMAKE_CURRENT_SOURCE_DIR}/Imagens/QEstoqueLOja/AppIcon.rc")
@@ -106,7 +105,23 @@ set(QESTOQUE_SOURCES
     src/services/fiscalemitter_service.cpp
     src/services/email_service.cpp
     src/services/acbr_service.cpp
-    src/services/schemamigration_service.cpp
+    src/services/schemamigration/schemamigration_service.cpp
+    src/services/schemamigration/migrations/migration_v16.cpp
+    src/services/schemamigration/migrations/migration_v15.cpp
+    src/services/schemamigration/migrations/migration_v14.cpp
+    src/services/schemamigration/migrations/migration_v13.cpp
+    src/services/schemamigration/migrations/migration_v12.cpp
+    src/services/schemamigration/migrations/migration_v11.cpp
+    src/services/schemamigration/migrations/migration_v10.cpp
+    src/services/schemamigration/migrations/migration_v9.cpp
+    src/services/schemamigration/migrations/migration_v8.cpp
+    src/services/schemamigration/migrations/migration_v7.cpp
+    src/services/schemamigration/migrations/migration_v6.cpp
+    src/services/schemamigration/migrations/migration_v5.cpp
+    src/services/schemamigration/migrations/migration_v4.cpp
+    src/services/schemamigration/migrations/migration_v3.cpp
+    src/services/schemamigration/migrations/migration_v2.cpp
+    src/services/schemamigration/migrations/migration_v1.cpp
     src/services/escposprinter_service.cpp
     src/services/financeiro_service.cpp
     src/services/relatorios_service.cpp
@@ -288,10 +303,24 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/services/acbr_service.h src/services/acbr_service.cpp
         src/services/contingencia_service.h src/services/contingencia_service.cpp
         src/repository/contingencia_repository.h src/repository/contingencia_repository.cpp
-        src/services/schemamigration_service.h src/services/schemamigration_service.cpp
+        src/services/schemamigration/schemamigration_service.h src/services/schemamigration/schemamigration_service.cpp
+    src/services/schemamigration/migrations/migration_v16.cpp
+    src/services/schemamigration/migrations/migration_v15.cpp
+    src/services/schemamigration/migrations/migration_v14.cpp
+    src/services/schemamigration/migrations/migration_v13.cpp
+    src/services/schemamigration/migrations/migration_v12.cpp
+    src/services/schemamigration/migrations/migration_v11.cpp
+    src/services/schemamigration/migrations/migration_v10.cpp
+    src/services/schemamigration/migrations/migration_v9.cpp
+    src/services/schemamigration/migrations/migration_v8.cpp
+    src/services/schemamigration/migrations/migration_v7.cpp
+    src/services/schemamigration/migrations/migration_v6.cpp
+    src/services/schemamigration/migrations/migration_v5.cpp
+    src/services/schemamigration/migrations/migration_v4.cpp
+    src/services/schemamigration/migrations/migration_v3.cpp
+        src/services/schemamigration/migration_interface.h
         src/infra/apppath_service.h src/infra/apppath_service.cpp
         src/infra/databaseconnection_service.h src/infra/databaseconnection_service.cpp
-        src/services/schemamigration_service.cpp src/services/schemamigration_service.h
         src/dto/Config_dto.h
         src/repository/config_repository.h src/repository/config_repository.cpp
         src/services/config_service.h src/services/config_service.cpp
@@ -348,6 +377,22 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/services/export_service.h src/services/export_service.cpp
         src/services/escposprinter_service.h src/services/escposprinter_service.cpp
         src/util/escposcomandos.h src/util/escposcomandos.cpp
+        src/services/schemamigration/migrations/migration_v1.h src/services/schemamigration/migrations/migration_v1.cpp
+        src/services/schemamigration/migrations/migration_v16.h src/services/schemamigration/migrations/migration_v16.cpp
+        src/services/schemamigration/migrations/migration_v15.h src/services/schemamigration/migrations/migration_v15.cpp
+        src/services/schemamigration/migrations/migration_v14.h src/services/schemamigration/migrations/migration_v14.cpp
+        src/services/schemamigration/migrations/migration_v13.h src/services/schemamigration/migrations/migration_v13.cpp
+        src/services/schemamigration/migrations/migration_v12.h src/services/schemamigration/migrations/migration_v12.cpp
+        src/services/schemamigration/migrations/migration_v11.h src/services/schemamigration/migrations/migration_v11.cpp
+        src/services/schemamigration/migrations/migration_v10.h src/services/schemamigration/migrations/migration_v10.cpp
+        src/services/schemamigration/migrations/migration_v9.h src/services/schemamigration/migrations/migration_v9.cpp
+        src/services/schemamigration/migrations/migration_v8.h src/services/schemamigration/migrations/migration_v8.cpp
+        src/services/schemamigration/migrations/migration_v7.h src/services/schemamigration/migrations/migration_v7.cpp
+        src/services/schemamigration/migrations/migration_v6.h src/services/schemamigration/migrations/migration_v6.cpp
+        src/services/schemamigration/migrations/migration_v5.h src/services/schemamigration/migrations/migration_v5.cpp
+        src/services/schemamigration/migrations/migration_v4.h src/services/schemamigration/migrations/migration_v4.cpp
+        src/services/schemamigration/migrations/migration_v3.h src/services/schemamigration/migrations/migration_v3.cpp
+        src/services/schemamigration/migrations/migration_v2.h src/services/schemamigration/migrations/migration_v2.cpp
 
 
 
@@ -418,6 +463,7 @@ elseif (CMAKE_SYSTEM MATCHES "Windows")
 
 endif()
 
+add_subdirectory(tests)
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

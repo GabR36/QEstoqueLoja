@@ -25,7 +25,7 @@
 #include "services/contingencia_service.h"
 
 
-#define VERSAO_QE "2.12.1"
+#define VERSAO_QE "2.13.0"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -126,7 +126,7 @@ private:
     void setarIconesJanela();
     //QModelIndex selected_index;
 
-    const int ultimaVersaoSchema = 15;
+    const int ultimaVersaoSchema = 16;
 
 
     void mostrarProdutoPorCodigoBarras(const QString &codigo);

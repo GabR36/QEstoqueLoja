@@ -12,9 +12,13 @@ public:
     explicit ImageStorage_service(QObject *parent = nullptr);
 
     QString saveLogoEmpresa(const QString &caminhoOriginal, QString &erro);
+    QString saveProductImage(const QString &caminhoOriginal, QString &erro);
+    static QString resolveProductImagePath(const QString &caminhoRelativo);
+    static bool removeProductImage(const QString &caminhoRelativo);
 signals:
 private:
     QString imagesPath();
+    QString productImagesPath();
     QString generateUniqueName(const QString &basePath, const QFileInfo &info);
 };
 

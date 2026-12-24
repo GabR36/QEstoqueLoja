@@ -46,11 +46,11 @@ bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL, qlonglon
         "INSERT INTO produtos "
         "(quantidade, descricao, preco, codigo_barras, nf, un_comercial, "
         "preco_fornecedor, porcent_lucro, ncm, cest, aliquota_imposto, csosn, pis, "
-        "adicionado_em, atualizado_em) "
+        "adicionado_em, atualizado_em, imagem_path) "
         "VALUES "
         "(:quantidade, :descricao, :preco, :codigo_barras, :nf, :un_comercial, "
         ":preco_fornecedor, :porcent_lucro, :ncm, :cest, :aliquota_imposto, :csosn, :pis, "
-        ":adicionadoem, :atualizadoem)"
+        ":adicionadoem, :atualizadoem, :imagem_path)"
         + QString(DatabaseConnection_service::isPostgres() ? " RETURNING id" : "")
         );
 
@@ -69,6 +69,7 @@ bool Produto_Repository::inserir(const ProdutoDTO &p, QString &erroSQL, qlonglon
     query.bindValue(":pis", p.pis);
     query.bindValue(":adicionadoem", dataAgora);
     query.bindValue(":atualizadoem", dataAgora);
+    query.bindValue(":imagem_path", p.imagemPath);
 
 
     if (!query.exec()) {
@@ -274,6 +275,7 @@ bool Produto_Repository::alterar(
             aliquota_imposto = :aliquotaimp,
             csosn = :csosn,
             pis = :pis,
+            imagem_path = :imagem_path,
             atualizado_em = :atualizadoem
         WHERE id = :id
     )");
@@ -292,6 +294,7 @@ bool Produto_Repository::alterar(
     query.bindValue(":aliquotaimp", p.aliquotaIcms);
     query.bindValue(":csosn", p.csosn);
     query.bindValue(":pis", p.pis);
+    query.bindValue(":imagem_path", p.imagemPath);
     query.bindValue(":atualizadoem", dataAgora);
 
 
@@ -520,7 +523,7 @@ ProdutoDTO Produto_Repository::getProduto(qlonglong id){
     QSqlQuery query(db);
     query.prepare("SELECT quantidade, descricao, preco, codigo_barras, nf, un_comercial, "
                   "preco_fornecedor, porcent_lucro, ncm, cest, aliquota_imposto, csosn, pis, local, "
-                  "adicionado_em, atualizado_em "
+                  "adicionado_em, atualizado_em, imagem_path "
                   "FROM produtos WHERE id = :id");
     query.bindValue(":id", id);
     if(!query.exec()){
@@ -545,6 +548,7 @@ ProdutoDTO Produto_Repository::getProduto(qlonglong id){
         prod.local = query.value("local").toString();
         prod.adicionadoEm = query.value("adicionado_em").toString();
         prod.atualizadoEm = query.value("atualizado_em").toString();
+        prod.imagemPath = query.value("imagem_path").toString();
         prod.id = id;
     }
     prod.categorias = categoriasDoProduto(id);
@@ -584,6 +588,7 @@ ProdutoDTO Produto_Repository::getProdutoPeloCodBarras(const QString &codigo){
         prod.local = query.value("local").toString();
         prod.adicionadoEm = query.value("adicionado_em").toString();
         prod.atualizadoEm = query.value("atualizado_em").toString();
+        prod.imagemPath = query.value("imagem_path").toString();
 
     }
     if (prod.id > 0)
@@ -730,6 +735,7 @@ QList<ProdutoDTO> Produto_Repository::getProdutosViaIdList(QList<int> ids){
             prod.local = query.value("local").toString();
             prod.adicionadoEm = query.value("adicionado_em").toString();
             prod.atualizadoEm = query.value("atualizado_em").toString();
+            prod.imagemPath = query.value("imagem_path").toString();
 
             produtos.append(prod);
 

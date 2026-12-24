@@ -3,7 +3,8 @@
 
 #include <QObject>
 #include <QSqlDatabase>
-#include "config_service.h"
+#include "../config_service.h"
+#include "../services/schemamigration/migration_interface.h"
 
 enum class SchemaErro {
     Nenhum,
@@ -26,7 +27,6 @@ public:
         QString message;
         int lastVersion;
     };
-    explicit SchemaMigration_service(QObject *parent = nullptr, int dbLastVersion = 0);
 
     int dbSchemaLastVersion;
 
@@ -40,19 +40,17 @@ public:
     SchemaMigration_service::Resultado update();
 
     SchemaMigration_service::Resultado bancoComVersaoSuperior();
-signals:
-    void dbVersao6();
-    void dbVersao7();
-    void dbVersao9();
-    void dbVersao10();
-    void dbVersao11();
-    void dbVersao13();
-    void dbVersao14();
-private slots:
+
     bool executarArquivoSql(const QString &caminho);
+    static SchemaMigration_service &instance(int dbversion);
+signals:
+    void dbVersaoAtualizada(int versao);
+private slots:
 private:
     int getSchemaVersion();
     bool setSchemaVersion(int version);
+    QList<MigrationInterface *> migrations();
+    explicit SchemaMigration_service(QObject *parent = nullptr, int dbLastVersion = 0);
 };
 
 #endif // SCHEMAMANAGER_H

@@ -8,6 +8,7 @@
 #include "util/ibptutil.h"
 #include "../services/Produto_service.h"
 #include "dto/Produto_dto.h"
+#include "services/imagestorage_service.h"
 
 
 namespace Ui {
@@ -46,6 +47,9 @@ private slots:
 
     void on_Ledit_AltPreco_textChanged(const QString &arg1);
 
+    void on_BtnAltSelecionarImagem_clicked();
+    void on_BtnAltRemoverImagem_clicked();
+
 protected:
     Ui::AlterarProduto *ui;
 
@@ -55,6 +59,11 @@ private:
     IbptUtil *util = new IbptUtil();
     Produto_Service *produtoService;
     QSqlDatabase db;
+    ImageStorage_service imageStorage;
+    QString imagemAtualPath;
+    QString imagemSelecionada;
+    bool removerImagem = false;
+    void atualizarPreviaImagem(const QString &caminho);
 
 signals:
     void produtoAlterado();

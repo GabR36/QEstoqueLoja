@@ -18,11 +18,17 @@
 #include <QDomDocument>
 #include <QDebug>
 #include "util/nfxmlutil.h"
+#include "infra/apppath_service.h"
+#include "infra/databaseconnection_service.h"
 #include "util/dbutil.h"
 #include "mergeprodutos.h"
 #include "delegatepago.h"
 #include "util/mailmanager.h"
 #include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QRegularExpression>
 #include <QSqlError>
 #include <QDebug>
 #include "delegatehora.h"
@@ -35,6 +41,13 @@ Entradas::Entradas(QWidget *parent)
     ui->setupUi(this);
     Config_service *confServ = new Config_service(this);
     configDTO = confServ->carregarTudo();
+    const bool podeConsultarDfe = configDTO.emitNfFiscal && configDTO.tpAmbFiscal == 1;
+    ui->Btn_ConsultarDF->setEnabled(podeConsultarDfe);
+    if (!podeConsultarDfe) {
+        ui->Btn_ConsultarDF->setToolTip(
+            "A consulta automática de documentos fiscais fica disponível somente em Produção. "
+            "Use Importar XML para carregar notas manualmente.");
+    }
 
     carregarTabela();
     connect(ui->Tview_Entradas->selectionModel(),
@@ -65,6 +78,15 @@ Entradas::~Entradas()
 
 void Entradas::on_Btn_ConsultarDF_clicked()
 {
+    if (!ambienteProducaoFiscalAtivo()) {
+        QMessageBox::warning(this, "Ação indisponível",
+                             "A consulta automática de documentos fiscais só pode ser feita "
+                             "com a emissão fiscal habilitada no ambiente Produção.\n"
+                             "Você ainda pode importar os arquivos XML manualmente.");
+        ui->Btn_ConsultarDF->setEnabled(false);
+        return;
+    }
+
     ManifestadorDFe *manifestdfe = new ManifestadorDFe(this);
     if(dfeServ.possoConsultar()){
 
@@ -76,6 +98,199 @@ void Entradas::on_Btn_ConsultarDF_clicked()
                                                "foi realizada, por favor espere.");
     }
     ui->Tview_Entradas->selectRow(0);
+}
+
+bool Entradas::ambienteProducaoFiscalAtivo() const
+{
+    Config_service servicoConfiguracao;
+    const ConfigDTO configuracaoAtual = servicoConfiguracao.carregarTudo();
+    return configuracaoAtual.emitNfFiscal && configuracaoAtual.tpAmbFiscal == 1;
+}
+
+void Entradas::on_Btn_ImportarXML_clicked()
+{
+    const QStringList arquivos = QFileDialog::getOpenFileNames(
+        this, "Importar NF-e de compra", QString(),
+        "Arquivos XML de NF-e (*.xml);;Todos os arquivos (*)");
+    if (arquivos.isEmpty())
+        return;
+
+    QStringList sucessos;
+    QStringList falhas;
+    QList<QDate> datasImportadas;
+    for (const QString &arquivo : arquivos) {
+        QString erro;
+        if (importarXmlCompra(arquivo, erro)) {
+            sucessos << QFileInfo(arquivo).fileName();
+            const NotaFiscalDTO nota = xmlUtil.lerNotaFiscalDoXML(arquivo);
+            const QDate dataEmissao = QDateTime::fromString(nota.dhEmi, Qt::ISODate).date();
+            if (dataEmissao.isValid())
+                datasImportadas.append(dataEmissao);
+        } else {
+            falhas << QString("%1: %2").arg(QFileInfo(arquivo).fileName(), erro);
+        }
+    }
+
+    // Notas antigas também devem aparecer logo após a importação manual.
+    if (!datasImportadas.isEmpty()) {
+        QDate menorData = ui->DateEdt_De->date();
+        QDate maiorData = ui->DateEdt_Ate->date();
+        for (const QDate &data : datasImportadas) {
+            if (data < menorData) menorData = data;
+            if (data > maiorData) maiorData = data;
+        }
+        ui->DateEdt_De->setDate(menorData);
+        ui->DateEdt_Ate->setDate(maiorData);
+    }
+
+    atualizarTabela(ui->DateEdt_De->date().toString("yyyy-MM-dd"),
+                    ui->DateEdt_Ate->date().addDays(1).toString("yyyy-MM-dd"));
+    if (ui->Tview_Entradas->model()->rowCount() > 0)
+        ui->Tview_Entradas->selectRow(0);
+
+    QString resumo;
+    if (!sucessos.isEmpty())
+        resumo += QString("%1 nota(s) importada(s) com sucesso.").arg(sucessos.size());
+    if (!falhas.isEmpty()) {
+        if (!resumo.isEmpty()) resumo += "\n\n";
+        resumo += "Não foi possível importar:\n" + falhas.join("\n");
+    }
+    if (falhas.isEmpty())
+        QMessageBox::information(this, "Importação concluída", resumo);
+    else
+        QMessageBox::warning(this, "Resultado da importação", resumo);
+}
+
+bool Entradas::importarXmlCompra(const QString &caminho, QString &erro)
+{
+    QString cnpjDestinatario;
+    if (!xmlUtil.validarXmlCompra(caminho, erro, cnpjDestinatario))
+        return false;
+
+    const auto somenteDigitos = [](QString valor) {
+        valor.remove(QRegularExpression("\\D"));
+        return valor;
+    };
+    const QString cnpjEmpresa = somenteDigitos(configDTO.cnpjEmpresa);
+    if (!cnpjEmpresa.isEmpty() &&
+        (cnpjDestinatario.isEmpty() || somenteDigitos(cnpjDestinatario) != cnpjEmpresa)) {
+        erro = "A NF-e não foi emitida para o CNPJ cadastrado nesta empresa.";
+        return false;
+    }
+
+    NotaFiscalDTO nota = xmlUtil.lerNotaFiscalDoXML(caminho);
+    ClienteDTO fornecedor = xmlUtil.getEmitenteFromXML(caminho);
+    if (nota.chNfe.isEmpty() || nota.cnpjEmit.isEmpty() || nota.nnf <= 0 ||
+        fornecedor.cpf.isEmpty()) {
+        erro = "Não foi possível ler os dados da NF-e ou do fornecedor.";
+        return false;
+    }
+    if (nota.cstat != "100" && nota.cstat != "150") {
+        erro = "A nota fiscal não está autorizada.";
+        return false;
+    }
+
+    const QString pastaXml = AppPath_service::xmlPath();
+    if (pastaXml.isEmpty() || !QDir().mkpath(pastaXml)) {
+        erro = "Não foi possível acessar a pasta de armazenamento dos XMLs.";
+        return false;
+    }
+    const QString caminhoXml = QDir(pastaXml).filePath(nota.chNfe + ".xml");
+    const QFileInfo arquivoFonte(caminho);
+    const QFileInfo arquivoDestino(caminhoXml);
+    const bool mesmaOrigem = arquivoFonte.canonicalFilePath() == arquivoDestino.canonicalFilePath();
+
+    QList<ProdutoNotaDTO> produtos = xmlUtil.carregarProdutosDaNFe(caminho, 0);
+    if (produtos.isEmpty()) {
+        erro = "A NF-e não contém produtos que possam ser importados.";
+        return false;
+    }
+
+    if (!DatabaseConnection_service::open()) {
+        erro = "Não foi possível conectar ao banco de dados.";
+        return false;
+    }
+    QSqlDatabase banco = DatabaseConnection_service::db();
+    if (!banco.transaction()) {
+        erro = "Não foi possível iniciar a gravação da compra: " + banco.lastError().text();
+        return false;
+    }
+    auto rollbackComErro = [&](const QString &mensagem) {
+        banco.rollback();
+        erro = mensagem;
+        return false;
+    };
+
+    if (notaServ.getIdFromChave(nota.chNfe) > 0)
+        return rollbackComErro("Esta NF-e já está cadastrada no sistema.");
+
+    const qlonglong totalFornecedores = clienteServ.contarQuantosRegistrosPorCPFCNPJ(fornecedor.cpf);
+    if (totalFornecedores < 0)
+        return rollbackComErro("Não foi possível consultar o fornecedor no banco de dados.");
+    if (totalFornecedores == 0) {
+        const auto resultadoFornecedor = clienteServ.inserirClienteEmitente(fornecedor);
+        if (!resultadoFornecedor.ok)
+            return rollbackComErro("Não foi possível cadastrar o fornecedor: " + resultadoFornecedor.msg);
+    }
+    nota.idEmissorCliente = clienteServ.getIdFromCpfCnpj(fornecedor.cpf);
+    if (nota.idEmissorCliente <= 0)
+        return rollbackComErro("Não foi possível localizar o fornecedor cadastrado.");
+
+    bool xmlNovo = false;
+    if (!mesmaOrigem) {
+        QFile fonte(caminho);
+        if (!fonte.open(QIODevice::ReadOnly))
+            return rollbackComErro("Não foi possível ler o arquivo XML selecionado: " + fonte.errorString());
+        const QByteArray conteudoXml = fonte.readAll();
+        fonte.close();
+        if (arquivoDestino.exists()) {
+            QFile existente(caminhoXml);
+            if (!existente.open(QIODevice::ReadOnly) || existente.readAll() != conteudoXml)
+                return rollbackComErro("Já existe outro arquivo XML arquivado com esta chave de acesso.");
+        } else {
+            QSaveFile destino(caminhoXml);
+            if (!destino.open(QIODevice::WriteOnly) || destino.write(conteudoXml) != conteudoXml.size() ||
+                !destino.commit()) {
+                const QString detalhe = destino.errorString();
+                return rollbackComErro("Não foi possível salvar o XML na pasta de notas: " + detalhe);
+            }
+            xmlNovo = true;
+        }
+    }
+
+    nota.xmlPath = caminhoXml;
+    const auto resultadoNota = notaServ.inserirEntradaExterna(nota);
+    if (!resultadoNota.ok) {
+        if (xmlNovo) QFile::remove(caminhoXml);
+        return rollbackComErro(resultadoNota.msg);
+    }
+    const qlonglong idNota = notaServ.getIdFromChave(nota.chNfe);
+    if (idNota <= 0) {
+        if (xmlNovo) QFile::remove(caminhoXml);
+        return rollbackComErro("A nota foi gravada, mas não foi possível localizar seu registro.");
+    }
+
+    for (ProdutoNotaDTO &produto : produtos)
+        produto.idNf = idNota;
+    const auto resultadoProdutos = prodNotaServ.inserirListaProdutos(produtos);
+    if (!resultadoProdutos.ok) {
+        if (xmlNovo) QFile::remove(caminhoXml);
+        return rollbackComErro(resultadoProdutos.msg);
+    }
+    if (!banco.commit()) {
+        const QString detalhe = banco.lastError().text();
+        banco.rollback();
+        if (xmlNovo) QFile::remove(caminhoXml);
+        erro = "Não foi possível concluir a gravação da compra: " + detalhe;
+        return false;
+    }
+
+    if (notaServ.getIdFromChave(nota.chNfe) <= 0) {
+        erro = "A gravação terminou, mas a NF-e não foi encontrada no banco pela chave de acesso.";
+        return false;
+    }
+
+    return true;
 }
 
 void Entradas::atualizarTabela(const QString &de, const QString &ate)
@@ -161,9 +376,10 @@ void Entradas::on_Tview_ProdutosNota_customContextMenuRequested(const QPoint &po
     QMenu menu(this);
     QAction *adicionar = menu.addAction("Adicionar ao Estoque");
     QAction *devolucao = menu.addAction("Emitir Devolução");
-
-    if (jaDevolvido) {
-        devolucao->setEnabled(false);
+    const bool podeEmitirDevolucao = ambienteProducaoFiscalAtivo();
+    devolucao->setEnabled(!jaDevolvido && podeEmitirDevolucao);
+    if (!podeEmitirDevolucao) {
+        devolucao->setToolTip("A emissão de devolução só está disponível no ambiente Produção.");
     }
 
     QAction *selecionada = menu.exec(ui->Tview_ProdutosNota->viewport()->mapToGlobal(pos));
@@ -203,6 +419,13 @@ void Entradas::on_Tview_ProdutosNota_customContextMenuRequested(const QPoint &po
 }
 
 void Entradas::devolverProdutos(QList<ProdutoNotaDTO> &produtosNota){
+    if (!ambienteProducaoFiscalAtivo()) {
+        QMessageBox::warning(this, "Ação indisponível",
+                             "A emissão de nota de devolução só pode ser feita "
+                             "com a emissão fiscal habilitada no ambiente Produção.");
+        return;
+    }
+
     NotaFiscalDTO notaRef = notaServ.getNotaById(id_nf_selec);
     if(notaRef.chNfe.isEmpty()){
         QMessageBox::warning(this, "Erro", "Nota fiscal de referência não encontrada.");

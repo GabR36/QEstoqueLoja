@@ -325,21 +325,7 @@ void MainWindow::on_Btn_Alterar_clicked()
             ui->Tview_Produtos->model()->index(selectedIndex.row(), col));
     };
 
-    ProdutoDTO produto;
-    produto.id           = cell(0).toLongLong();
-    produto.quantidade   = cell(1).toDouble();
-    produto.descricao    = cell(2).toString();
-    produto.preco        = cell(3).toDouble();
-    produto.codigoBarras = cell(4).toString();
-    produto.nf           = cell(5).toBool();
-    produto.uCom         = cell(6).toString();
-    produto.precoFornecedor = cell(7).toString().trimmed().isEmpty() ? 0.0 : cell(7).toDouble();
-    produto.percentLucro = cell(8).toDouble();
-    produto.ncm          = cell(9).toString();
-    produto.cest         = cell(10).toString();
-    produto.aliquotaIcms = cell(11).toDouble();
-    produto.csosn        = cell(12).toString();
-    produto.pis          = cell(13).toString();
+    ProdutoDTO produto = produtoService->getProduto(cell(0).toLongLong());
 
     // criar janela
     AlterarProduto *alterar = new AlterarProduto;

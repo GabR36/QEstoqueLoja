@@ -126,7 +126,7 @@ private:
     void setarIconesJanela();
     //QModelIndex selected_index;
 
-    const int ultimaVersaoSchema = 15;
+    const int ultimaVersaoSchema = 16;
 
 
     void mostrarProdutoPorCodigoBarras(const QString &codigo);

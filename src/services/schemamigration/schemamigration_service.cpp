@@ -16,6 +16,7 @@
 #include <QFile>
 #include "../services/schemamigration/migrations/migration_v1.h"
 #include "../services/schemamigration/migrations/migration_v15.h"
+#include "../services/schemamigration/migrations/migration_v16.h"
 #include "../services/schemamigration/migrations/migration_v14.h"
 #include "../services/schemamigration/migrations/migration_v13.h"
 #include "../services/schemamigration/migrations/migration_v12.h"
@@ -245,6 +246,7 @@ QList<MigrationInterface*> SchemaMigration_service::migrations()
     static MigrationV13 v13;
     static MigrationV14 v14;
     static MigrationV15 v15;
+    static MigrationV16 v16;
 
     return {
         &v1,
@@ -261,7 +263,8 @@ QList<MigrationInterface*> SchemaMigration_service::migrations()
         &v12,
         &v13,
         &v14,
-        &v15
+        &v15,
+        &v16
     };
 }
 

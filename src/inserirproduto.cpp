@@ -8,6 +8,8 @@
 #include "util/NfUtilidades.h"
 #include "configuracao.h"
 #include <QFocusEvent>
+#include <QFileDialog>
+#include <QPixmap>
 #include <QAbstractItemView>
 #include "../util/codigobarrasutil.h"
 
@@ -139,7 +141,20 @@ void InserirProduto::on_Btn_Enviar_clicked()
     p.pis = ui->Ledit_PIS->text();
     p.categorias = ui->Categorias->selecionadas();
 
+    QString imagemSalva;
+    if (!imagemSelecionada.isEmpty()) {
+        QString erroImagem;
+        imagemSalva = imageStorage.saveProductImage(imagemSelecionada, erroImagem);
+        if (imagemSalva.isEmpty()) {
+            QMessageBox::warning(this, "Imagem do produto", erroImagem);
+            return;
+        }
+        p.imagemPath = imagemSalva;
+    }
+
     auto r = service.inserir(p);
+    if (!r.ok && !imagemSalva.isEmpty())
+        ImageStorage_service::removeProductImage(imagemSalva);
 
     if (!r.ok) {
 
@@ -258,3 +273,41 @@ void InserirProduto::on_Ledit_Desc_editingFinished()
 
 
 
+
+void InserirProduto::atualizarPreviaImagem(const QString &caminho)
+{
+    QPixmap imagem(caminho);
+    if (imagem.isNull()) {
+        ui->Lbl_PreviaImagem->setPixmap(QPixmap());
+        ui->Lbl_PreviaImagem->setText("Nenhuma imagem selecionada");
+        return;
+    }
+
+    ui->Lbl_PreviaImagem->setText(QString());
+    ui->Lbl_PreviaImagem->setPixmap(imagem.scaled(
+        ui->Lbl_PreviaImagem->size() - QSize(16, 16),
+        Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+void InserirProduto::on_BtnSelecionarImagem_clicked()
+{
+    const QString caminho = QFileDialog::getOpenFileName(
+        this, "Selecionar imagem do produto", QString(),
+        "Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp)");
+    if (caminho.isEmpty())
+        return;
+
+    QPixmap imagem(caminho);
+    if (imagem.isNull()) {
+        QMessageBox::warning(this, "Imagem do produto", "Não foi possível abrir a imagem selecionada.");
+        return;
+    }
+    imagemSelecionada = caminho;
+    atualizarPreviaImagem(caminho);
+}
+
+void InserirProduto::on_BtnRemoverImagem_clicked()
+{
+    imagemSelecionada.clear();
+    atualizarPreviaImagem(QString());
+}

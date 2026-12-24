@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QSqlDatabase>
 #include <QLocale>
+#include "services/imagestorage_service.h"
 #include "util/ibptutil.h"
 #include "services/Produto_service.h"
 #include "services/config_service.h"
@@ -38,6 +39,9 @@ private slots:
 
     void on_Ledit_Desc_editingFinished();
 
+    void on_BtnSelecionarImagem_clicked();
+    void on_BtnRemoverImagem_clicked();
+
 private:
 
     Ui::InserirProduto *ui;
@@ -51,6 +55,9 @@ private:
     ConfigDTO configDTO;
 
     void carregarConfiguracoes();
+    void atualizarPreviaImagem(const QString &caminho);
+    QString imagemSelecionada;
+    ImageStorage_service imageStorage;
 signals:
     void codigoBarrasExistenteSignal(QString &codigo);
     void produtoInserido();

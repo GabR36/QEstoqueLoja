@@ -106,6 +106,7 @@ set(QESTOQUE_SOURCES
     src/services/email_service.cpp
     src/services/acbr_service.cpp
     src/services/schemamigration/schemamigration_service.cpp
+    src/services/schemamigration/migrations/migration_v16.cpp
     src/services/schemamigration/migrations/migration_v15.cpp
     src/services/schemamigration/migrations/migration_v14.cpp
     src/services/schemamigration/migrations/migration_v13.cpp
@@ -303,6 +304,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/services/contingencia_service.h src/services/contingencia_service.cpp
         src/repository/contingencia_repository.h src/repository/contingencia_repository.cpp
         src/services/schemamigration/schemamigration_service.h src/services/schemamigration/schemamigration_service.cpp
+    src/services/schemamigration/migrations/migration_v16.cpp
     src/services/schemamigration/migrations/migration_v15.cpp
     src/services/schemamigration/migrations/migration_v14.cpp
     src/services/schemamigration/migrations/migration_v13.cpp
@@ -376,6 +378,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         src/services/escposprinter_service.h src/services/escposprinter_service.cpp
         src/util/escposcomandos.h src/util/escposcomandos.cpp
         src/services/schemamigration/migrations/migration_v1.h src/services/schemamigration/migrations/migration_v1.cpp
+        src/services/schemamigration/migrations/migration_v16.h src/services/schemamigration/migrations/migration_v16.cpp
         src/services/schemamigration/migrations/migration_v15.h src/services/schemamigration/migrations/migration_v15.cpp
         src/services/schemamigration/migrations/migration_v14.h src/services/schemamigration/migrations/migration_v14.cpp
         src/services/schemamigration/migrations/migration_v13.h src/services/schemamigration/migrations/migration_v13.cpp

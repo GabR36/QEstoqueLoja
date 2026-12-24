@@ -8,6 +8,8 @@ Foi desenvolvido com foco em **facilidade de uso**, **instalação rápida** e *
 
 O sistema funciona de forma **local (offline)**, em um único computador, sem necessidade de servidores ou configurações complexas, por padrão, **mas pode ser configurado com banco de dados PostgreSQL para compartilhar os dados pela rede**.
 
+Acesse o [site](https://qestoqueloja.mentolog.top)
+
 ---
 
 ## Funcionalidades
@@ -114,6 +116,11 @@ https://invent.kde.org/frameworks/breeze-icons
 # Contato
 
 - Gabriel <gabrielchuede.publico@gmail.com>
+
+## Documentação
+
+Acesse a documentação em
+[/recursos/ajuda/help.html](/recursos/ajuda/help.html) ou no site.
 
 ## Capturas de Tela
 

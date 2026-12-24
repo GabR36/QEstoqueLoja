@@ -644,6 +644,28 @@ void venda::atualizarListaCliente()
 
 venda::~venda() { delete ui; }
 
+bool venda::carregarVendaAnterior(const VendasDTO &vendaAnterior,
+                                 const QList<ProdutoVendidoDTO> &produtos)
+{
+    if (produtos.isEmpty())
+        return false;
+
+    RascunhoVendaDTO dados;
+    dados.idCliente = vendaAnterior.idCliente;
+    // A cópia inicia uma venda nova, não reaproveita a data da venda original.
+    dados.dataHora = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+    dados.formaPagamento = vendaAnterior.formaPagamento;
+    // vendas2 armazena o desconto já convertido para valor monetário.
+    dados.desconto = portugues.toString(vendaAnterior.desconto, 'f', 2);
+    dados.taxa = portugues.toString(vendaAnterior.taxa, 'f', 2);
+    dados.recebido = portugues.toString(vendaAnterior.valorRecebido, 'f', 2);
+    dados.descontoPorcentagem = false;
+    dados.observacao = vendaAnterior.observacao;
+
+    aplicarDados(dados, produtos);
+    return true;
+}
+
 // ─── Rascunho ────────────────────────────────────────────────────────────────
 
 RascunhoVendaSaveDTO venda::construirSaveDTO()

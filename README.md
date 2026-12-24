@@ -43,11 +43,14 @@ com situação fiscal com pouca mudança entre as vendas, sem representantes e s
 
 ## Instalação
 
-Instaladores para **Windows** e **Linux (Debian)** estão disponíveis na página de releases:
+Instaladores para **Windows** e **Linux (Debian)** estão disponíveis na página de releases. Há também
+receitas comunitárias de pacote para **Arch Linux**, **Fedora** e **NixOS** em [`packaging/`](packaging/):
 
 https://github.com/GabR36/QEstoqueLoja/releases
 
 Basta baixar e executar — não é necessário configurar servidor ou dependências adicionais.
+Para compilar os pacotes comunitários, consulte [`packaging/README.md`](packaging/README.md);
+eles requerem QtRPT compatível com Qt 6.
 
 ---
 ## PostgreSQL

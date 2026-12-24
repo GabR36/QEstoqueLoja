@@ -1,0 +1,39 @@
+# Maintainer: QEstoqueLoja contributors
+pkgname=qestoqueloja
+pkgver=2.13.0
+pkgrel=1
+pkgdesc="Sistema de controle de estoque, ERP e PDV para pequenas lojas"
+arch=('x86_64' 'aarch64')
+url="https://github.com/GabR36/QEstoqueLoja"
+license=('GPL-3.0-or-later')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-charts'
+  'qt6-5compat'
+  'quazip-qt6'
+  'zint'
+  'zlib'
+  'qtrpt'
+)
+makedepends=(
+  'cmake'
+  'ninja'
+  'qt6-tools'
+  'qt6-svg'
+)
+_commit=832a6448ee0974cb0af051059df355cb53edff29
+source=("git+${url}.git#commit=${_commit}")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$srcdir/QEstoqueLoja" -B "$srcdir/QEstoqueLoja/build" \
+    -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/QEstoqueLoja/build"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/QEstoqueLoja/build"
+}
